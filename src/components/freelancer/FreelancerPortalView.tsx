@@ -2,23 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertCircle,
+  CheckCircle2,
   CheckSquare,
   Clock,
-  FileSearch,
   History,
   Image as ImageIcon,
   Inbox,
+  Loader2,
   Paintbrush,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Search,
-  ShieldCheck,
   Sparkles,
   UserCheck,
   X,
 } from "lucide-react";
 import { FREELANCERS, getFreelancerById } from "@/lib/freelancers";
-import type { Project, ReferenceImage } from "@/lib/schema";
+import type { Project, ReferenceImage, SourceSpan } from "@/lib/schema";
 import {
+  broadcastProjectSync,
   loadProjectsCache,
   saveProjectsCache,
   subscribeProjectSync,
@@ -26,9 +30,15 @@ import {
 import { PortalNavbar } from "@/components/shared/PortalNavbar";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { FreelancerAvatar } from "@/components/shared/FreelancerAvatar";
-import { cn, formatBytes, formatRelativeTime } from "@/lib/utils";
+import { SourcePane } from "@/components/freelancer/SourcePane";
+import { AuditPanel } from "@/components/freelancer/AuditPanel";
+import { EditableBrief } from "@/components/freelancer/EditableBrief";
+import { ProgressChecklist } from "@/components/freelancer/ProgressChecklist";
+import { PrototypeSubmitter } from "@/components/freelancer/PrototypeSubmitter";
+import { cn, formatRelativeTime } from "@/lib/utils";
 
-type StudioTab = "source" | "brief" | "checklist" | "prototype";
+type StudioTab = "studio" | "checklist" | "prototype" | "timeline";
+type RightPaneView = "both" | "audit" | "brief";
 
 export function FreelancerPortalView({
   initialProjects,
@@ -41,13 +51,17 @@ export function FreelancerPortalView({
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
     initialProjects[0]?.id ?? null
   );
-  const [studioTab, setStudioTab] = useState<StudioTab>("source");
+  const [studioTab, setStudioTab] = useState<StudioTab>("studio");
+  const [rightPaneView, setRightPaneView] = useState<RightPaneView>("both");
+  const [inboxCollapsed, setInboxCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [lastSyncLabel, setLastSyncLabel] = useState<string | null>(
     "Live Sync Ready"
   );
   const [freshProjectId, setFreshProjectId] = useState<string | null>(null);
+  const [focusedSpan, setFocusedSpan] = useState<SourceSpan | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [lightboxImage, setLightboxImage] = useState<ReferenceImage | null>(
     null
   );
@@ -83,8 +97,6 @@ export function FreelancerPortalView({
         if (cached.length > 0) {
           setProjects(cached);
         }
-      } finally {
-        setIsLoading(false);
       }
     },
     [selectedFreelancerId]
@@ -96,6 +108,8 @@ export function FreelancerPortalView({
     const unsubscribe = subscribeProjectSync((msg) => {
       if (msg.type === "project_created") {
         void fetchProjects("New client request received!", msg.projectId);
+      } else if (msg.type === "answers_submitted") {
+        void fetchProjects("Client answered clarifying Q&A!", msg.projectId);
       } else {
         void fetchProjects("Synced live update", msg.projectId);
       }
@@ -151,24 +165,65 @@ export function FreelancerPortalView({
       ? null
       : getFreelancerById(selectedFreelancerId) ?? null;
 
+  const replaceProjectInState = useCallback((updated: Project) => {
+    setProjects((prev) => {
+      const next = prev.map((p) => (p.id === updated.id ? updated : p));
+      saveProjectsCache(next);
+      return next;
+    });
+  }, []);
+
+  const handleRunAudit = async (project: Project) => {
+    setIsAnalyzing(true);
+    setAnalyzeError(null);
+    setFocusedSpan(null);
+
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: project.id }),
+      });
+
+      const payload = await res.json();
+      if (!res.ok) {
+        throw new Error(payload?.error || "Brief analysis failed.");
+      }
+
+      const updated = payload.project as Project;
+      replaceProjectInState(updated);
+      broadcastProjectSync("brief_analyzed", updated.id);
+      setStudioTab("studio");
+      setLastSyncLabel("Agent 1 Brief Audit synced");
+    } catch (error) {
+      setAnalyzeError(
+        error instanceof Error
+          ? error.message
+          : "Unable to analyze this project right now."
+      );
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
       <PortalNavbar activePortal="freelancer" lastSyncLabel={lastSyncLabel} />
 
-      <main className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1440px] px-4 pb-16 pt-7 sm:px-6 lg:px-8">
         {/* Top Header & Freelancer Profile Switcher */}
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
               <UserCheck className="h-3.5 w-3.5" />
-              <span>Freelancer Studio · Phase 1 Inbox Shell</span>
+              <span>Freelancer Review Studio</span>
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
               Freelancer Portal
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Switch your freelancer profile to review assigned client requests,
-              reference images, grounded briefs, and live Canvas revisions.
+              Audit incoming requests with Agent 1, inspect verbatim quote
+              highlights, and export grounded briefs without hallucinations.
             </p>
           </div>
 
@@ -185,6 +240,8 @@ export function FreelancerPortalView({
               onChange={(e) => {
                 setSelectedFreelancerId(e.target.value);
                 setSelectedProjectId(null);
+                setFocusedSpan(null);
+                setAnalyzeError(null);
               }}
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
             >
@@ -197,6 +254,24 @@ export function FreelancerPortalView({
                 </option>
               ))}
             </select>
+
+            <button
+              type="button"
+              onClick={() => setInboxCollapsed((v) => !v)}
+              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 lg:inline-flex"
+            >
+              {inboxCollapsed ? (
+                <>
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                  Show Inbox ({visibleProjects.length})
+                </>
+              ) : (
+                <>
+                  <PanelLeftClose className="h-3.5 w-3.5" />
+                  Focus Studio
+                </>
+              )}
+            </button>
 
             <button
               type="button"
@@ -244,121 +319,119 @@ export function FreelancerPortalView({
         {/* Main Split Workspace */}
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           {/* Left Incoming Inbox */}
-          <aside className="space-y-3 lg:col-span-4">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Inbox className="h-4 w-4 text-emerald-600" />
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Incoming Projects
-                  </h2>
+          {!inboxCollapsed && (
+            <aside className="space-y-3 lg:col-span-3">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Inbox className="h-4 w-4 text-emerald-600" />
+                    <h2 className="text-sm font-bold text-slate-900">
+                      Incoming Projects
+                    </h2>
+                  </div>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                    {visibleProjects.length}
+                  </span>
                 </div>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                  {visibleProjects.length}
-                </span>
-              </div>
 
-              <div className="relative mt-3">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter client or project..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8.5 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                />
-              </div>
+                <div className="relative mt-3">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter client or project..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8.5 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  />
+                </div>
 
-              <div className="mt-3 space-y-2">
-                {isLoading ? (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-6 text-center text-xs text-slate-500">
-                    Loading incoming projects...
-                  </div>
-                ) : visibleProjects.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-                    <p className="text-xs font-semibold text-slate-700">
-                      No projects in this inbox yet
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Submit a request from the Client Portal to see it appear
-                      here live.
-                    </p>
-                  </div>
-                ) : (
-                  visibleProjects.map((project) => {
-                    const assigned = getFreelancerById(project.freelancerId);
-                    const isSelected = activeProject?.id === project.id;
-                    const isFresh = freshProjectId === project.id;
-                    return (
-                      <button
-                        key={project.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedProjectId(project.id);
-                          if (isFresh) setFreshProjectId(null);
-                        }}
-                        className={cn(
-                          "w-full rounded-xl border p-3.5 text-left transition-all",
-                          isSelected
-                            ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/15"
-                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
-                        )}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="line-clamp-1 text-sm font-bold text-slate-900">
-                            {project.projectName}
-                          </h3>
-                          {isFresh && (
-                            <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                              NEW
-                            </span>
+                <div className="mt-3 space-y-2">
+                  {visibleProjects.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
+                      <p className="text-xs font-semibold text-slate-700">
+                        No projects in this inbox yet
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Submit a request from the Client Portal to see it appear
+                        here live.
+                      </p>
+                    </div>
+                  ) : (
+                    visibleProjects.map((project) => {
+                      const assigned = getFreelancerById(project.freelancerId);
+                      const isSelected = activeProject?.id === project.id;
+                      const isFresh = freshProjectId === project.id;
+                      return (
+                        <button
+                          key={project.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedProjectId(project.id);
+                            setFocusedSpan(null);
+                            setAnalyzeError(null);
+                            if (isFresh) setFreshProjectId(null);
+                          }}
+                          className={cn(
+                            "w-full rounded-xl border p-3 text-left transition-all",
+                            isSelected
+                              ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/15"
+                              : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
                           )}
-                        </div>
-
-                        <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
-                          {project.clientName}
-                        </p>
-
-                        <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
-                          {project.rawRequest}
-                        </p>
-
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                          <StatusBadge status={project.status} />
-                          <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                            {project.referenceImages.length > 0 && (
-                              <span className="inline-flex items-center gap-1 font-medium text-indigo-700">
-                                <ImageIcon className="h-3 w-3" />
-                                {project.referenceImages.length}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="line-clamp-1 text-xs font-bold text-slate-900 sm:text-sm">
+                              {project.projectName}
+                            </h3>
+                            {isFresh && (
+                              <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                NEW
                               </span>
                             )}
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {formatRelativeTime(project.updatedAt)}
-                            </span>
                           </div>
-                        </div>
 
-                        {selectedFreelancerId === "all" && assigned && (
-                          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            <span>Assigned to {assigned.name}</span>
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                            {project.clientName}
+                          </p>
+
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                            <StatusBadge status={project.status} />
+                            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                              {project.referenceImages.length > 0 && (
+                                <span className="inline-flex items-center gap-0.5 font-medium text-indigo-700">
+                                  <ImageIcon className="h-3 w-3" />
+                                  {project.referenceImages.length}
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-0.5">
+                                <Clock className="h-3 w-3" />
+                                {formatRelativeTime(project.updatedAt)}
+                              </span>
+                            </div>
                           </div>
-                        )}
-                      </button>
-                    );
-                  })
-                )}
+
+                          {selectedFreelancerId === "all" && assigned && (
+                            <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-500">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              <span>{assigned.name}</span>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          )}
 
           {/* Right Project Workspace */}
-          <section className="lg:col-span-8">
+          <section
+            className={cn(inboxCollapsed ? "lg:col-span-12" : "lg:col-span-9")}
+          >
             {activeProject ? (
-              <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
-                {/* Project Header */}
-                <div className="border-b border-slate-100 p-5 sm:p-6">
+              <div className="space-y-5">
+                {/* Project Header Card */}
+                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -376,248 +449,300 @@ export function FreelancerPortalView({
                       </p>
                     </div>
 
-                    {(() => {
-                      const assigned = getFreelancerById(
-                        activeProject.freelancerId
-                      );
-                      if (!assigned) return null;
-                      return (
-                        <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                          <FreelancerAvatar
-                            initials={assigned.avatarInitials}
-                            accentColor={assigned.accentColor}
-                            size="sm"
-                          />
-                          <div className="text-xs">
-                            <p className="font-semibold text-slate-900">
-                              {assigned.name}
-                            </p>
-                            <p className="text-[11px] text-slate-500">
-                              {assigned.role}
-                            </p>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={isAnalyzing}
+                        onClick={() => void handleRunAudit(activeProject)}
+                        className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isAnalyzing ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Auditing Request...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-4 w-4" />
+                            {activeProject.briefAnalysis
+                              ? "Re-run Agent 1 Audit"
+                              : "Run Agent 1 Brief Audit"}
+                          </>
+                        )}
+                      </button>
+
+                      {(() => {
+                        const assigned = getFreelancerById(
+                          activeProject.freelancerId
+                        );
+                        if (!assigned) return null;
+                        return (
+                          <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 sm:flex">
+                            <FreelancerAvatar
+                              initials={assigned.avatarInitials}
+                              accentColor={assigned.accentColor}
+                              size="sm"
+                            />
+                            <div className="text-xs">
+                              <p className="font-semibold text-slate-900">
+                                {assigned.name}
+                              </p>
+                              <p className="text-[10px] text-slate-500">
+                                {assigned.role}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>
+
+                  {analyzeError && (
+                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                      <span>{analyzeError}</span>
+                    </div>
+                  )}
+
+                  {(() => {
+                    const latestQaUpdate = [...activeProject.revisionLog]
+                      .reverse()
+                      .find((evt) => evt.actor === "agent_2");
+                    if (!latestQaUpdate) return null;
+                    return (
+                      <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950">
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                          <div>
+                            <strong className="font-semibold">
+                              Latest Client Q&amp;A Update:
+                            </strong>{" "}
+                            {latestQaUpdate.summary}
                           </div>
                         </div>
-                      );
-                    })()}
-                  </div>
+                        <span className="shrink-0 text-[10px] text-emerald-700">
+                          {formatRelativeTime(latestQaUpdate.timestamp)}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   {/* Studio Sub-Navigation */}
-                  <div className="mt-5 flex flex-wrap gap-1.5 border-t border-slate-100 pt-4">
-                    {(
-                      [
-                        {
-                          id: "source",
-                          label: "Source Request & Images",
-                          icon: FileSearch,
-                        },
-                        {
-                          id: "brief",
-                          label: "Brief & Audit (Phase 2)",
-                          icon: Sparkles,
-                        },
-                        {
-                          id: "checklist",
-                          label: "Checklist & Q&A (Phase 3)",
-                          icon: CheckSquare,
-                        },
-                        {
-                          id: "prototype",
-                          label: "Prototype & Canvas (Phase 4–5)",
-                          icon: Paintbrush,
-                        },
-                      ] as const
-                    ).map((tab) => {
-                      const Icon = tab.icon;
-                      const active = studioTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setStudioTab(tab.id)}
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                            active
-                              ? "bg-slate-900 text-white shadow-2xs"
-                              : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
-                          )}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                          {tab.label}
-                        </button>
-                      );
-                    })}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          {
+                            id: "studio",
+                            label: "Brief & Audit Studio",
+                            icon: Sparkles,
+                          },
+                          {
+                            id: "checklist",
+                            label:
+                              activeProject.checklist.length > 0
+                                ? `Checklist (${Math.round(
+                                    (activeProject.checklist.filter(
+                                      (i) => i.completed
+                                    ).length /
+                                      activeProject.checklist.length) *
+                                      100
+                                  )}%)`
+                                : "Checklist (0)",
+                            icon: CheckSquare,
+                          },
+                          {
+                            id: "prototype",
+                            label: (() => {
+                              const openRevs =
+                                activeProject.prototypeCanvas?.submittedRevisions.filter(
+                                  (r) => !r.appliedByFreelancer
+                                ).length ?? 0;
+                              if (openRevs > 0) {
+                                return `Canvas Revisions (${openRevs} New)`;
+                              }
+                              return activeProject.prototypeCanvas
+                                ? `Prototype Canvas (${activeProject.prototypeCanvas.currentPages.length}p)`
+                                : "Prototype & Canvas";
+                            })(),
+                            icon: Paintbrush,
+                          },
+                          {
+                            id: "timeline",
+                            label: `Timeline (${activeProject.revisionLog.length})`,
+                            icon: History,
+                          },
+                        ] as const
+                      ).map((tab) => {
+                        const Icon = tab.icon;
+                        const active = studioTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setStudioTab(tab.id)}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                              active
+                                ? "bg-slate-900 text-white shadow-2xs"
+                                : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                            )}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {studioTab === "studio" && activeProject.briefAnalysis && (
+                      <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
+                        {(
+                          [
+                            { id: "both", label: "Audit + Brief" },
+                            { id: "audit", label: "Audit Only" },
+                            { id: "brief", label: "Brief Only" },
+                          ] as const
+                        ).map((mode) => (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => setRightPaneView(mode.id)}
+                            className={cn(
+                              "rounded-md px-2.5 py-1 font-medium transition-colors",
+                              rightPaneView === mode.id
+                                ? "bg-white text-slate-900 shadow-2xs"
+                                : "text-slate-500 hover:text-slate-800"
+                            )}
+                          >
+                            {mode.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Tab Body */}
-                <div className="p-5 sm:p-6">
-                  {studioTab === "source" && (
-                    <div className="space-y-6">
-                      {/* Verbatim Request */}
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Original Verbatim Client Request
+                {/* STUDIO TAB: Sticky Left SourcePane + Right Audit & Editable Brief */}
+                {studioTab === "studio" && (
+                  <div className="grid items-start gap-5 xl:grid-cols-12">
+                    <div className="xl:col-span-5">
+                      <SourcePane
+                        rawRequest={activeProject.rawRequest}
+                        referenceImages={activeProject.referenceImages}
+                        briefAnalysis={activeProject.briefAnalysis}
+                        focusedSpan={focusedSpan}
+                        onClearFocus={() => setFocusedSpan(null)}
+                        onInspectImage={(img) => setLightboxImage(img)}
+                      />
+                    </div>
+
+                    <div className="space-y-5 xl:col-span-7">
+                      {activeProject.briefAnalysis ? (
+                        <>
+                          {(rightPaneView === "both" ||
+                            rightPaneView === "audit") && (
+                            <AuditPanel
+                              analysis={activeProject.briefAnalysis}
+                              questions={activeProject.clarificationQuestions}
+                              focusedSpan={focusedSpan}
+                              onFocusSpan={(span) => setFocusedSpan(span)}
+                            />
+                          )}
+
+                          {(rightPaneView === "both" ||
+                            rightPaneView === "brief") && (
+                            <EditableBrief
+                              key={`${activeProject.id}-${activeProject.updatedAt}`}
+                              project={activeProject}
+                              onProjectUpdated={replaceProjectInState}
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-8 text-center shadow-xs">
+                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                            <Sparkles className="h-6 w-6" />
+                          </div>
+                          <h3 className="mt-4 text-lg font-bold text-slate-900">
+                            Ready to Audit with Agent 1
                           </h3>
-                          <span className="font-mono text-[11px] text-slate-400">
-                            {activeProject.rawRequest.length} chars · Grounding
-                            Source
+                          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+                            Run our Multimodal Brief &amp; Requirement
+                            Extraction Agent + Deterministic Grounding Verifier
+                            to highlight confirmed facts, catch vague wording
+                            and contradictions, and draft a hallucination-free
+                            brief.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={isAnalyzing}
+                            onClick={() => void handleRunAudit(activeProject)}
+                            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                          >
+                            {isAnalyzing ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Running Grounded Audit...
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="h-4 w-4" />
+                                Run Agent 1 Brief Audit
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* CHECKLIST TAB: Interactive Tickable Deliverables & Progress Tracker */}
+                {studioTab === "checklist" && (
+                  <ProgressChecklist
+                    project={activeProject}
+                    onProjectUpdated={replaceProjectInState}
+                  />
+                )}
+
+                {/* PROTOTYPE TAB: Agent 3 Prototype-to-Canvas Submitter + Preview */}
+                {studioTab === "prototype" && (
+                  <PrototypeSubmitter
+                    key={activeProject.id}
+                    project={activeProject}
+                    onProjectUpdated={replaceProjectInState}
+                  />
+                )}
+
+                {/* TIMELINE TAB */}
+                {studioTab === "timeline" && (
+                  <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Project Activity &amp; Audit Log
+                    </h3>
+                    <div className="mt-3 space-y-2">
+                      {[...activeProject.revisionLog].reverse().map((evt) => (
+                        <div
+                          key={evt.id}
+                          className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/50 px-3.5 py-2.5 text-xs"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <span className="mt-0.5 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-700">
+                              {evt.actor}
+                            </span>
+                            <span className="text-slate-700">
+                              {evt.summary}
+                            </span>
+                          </div>
+                          <span className="shrink-0 text-[11px] text-slate-400">
+                            {formatRelativeTime(evt.timestamp)}
                           </span>
                         </div>
-                        <div className="mt-2 whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm leading-relaxed text-slate-800">
-                          {activeProject.rawRequest}
-                        </div>
-                      </div>
-
-                      {/* Reference Images Gallery */}
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Client Reference Images (
-                            {activeProject.referenceImages.length})
-                          </h3>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            Inspiration only until confirmed
-                          </span>
-                        </div>
-
-                        {activeProject.referenceImages.length === 0 ? (
-                          <div className="mt-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-5 text-center text-xs text-slate-500">
-                            No reference images attached to this request.
-                          </div>
-                        ) : (
-                          <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            {activeProject.referenceImages.map((img) => (
-                              <button
-                                key={img.id}
-                                type="button"
-                                onClick={() => setLightboxImage(img)}
-                                className="group overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition-all hover:border-emerald-400 hover:shadow-xs"
-                              >
-                                <div className="aspect-[16/10] overflow-hidden bg-slate-100">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={img.dataUrl}
-                                    alt={img.name}
-                                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                                  />
-                                </div>
-                                <div className="px-2.5 py-2">
-                                  <p className="truncate text-xs font-medium text-slate-800">
-                                    {img.name}
-                                  </p>
-                                  <p className="font-mono text-[10px] text-slate-500">
-                                    {img.width && img.height
-                                      ? `${img.width}×${img.height}`
-                                      : "Image"}
-                                    {img.sizeBytes
-                                      ? ` · ${formatBytes(img.sizeBytes)}`
-                                      : ""}
-                                  </p>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Activity & Revision Timeline */}
-                      <div>
-                        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                          <History className="h-3.5 w-3.5" />
-                          <span>Project Timeline</span>
-                        </div>
-                        <div className="mt-2.5 space-y-2">
-                          {activeProject.revisionLog.map((evt) => (
-                            <div
-                              key={evt.id}
-                              className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/50 px-3.5 py-2.5 text-xs"
-                            >
-                              <div className="flex items-start gap-2.5">
-                                <span className="mt-0.5 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-700">
-                                  {evt.actor}
-                                </span>
-                                <span className="text-slate-700">
-                                  {evt.summary}
-                                </span>
-                              </div>
-                              <span className="shrink-0 text-[11px] text-slate-400">
-                                {formatRelativeTime(evt.timestamp)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                      ))}
                     </div>
-                  )}
-
-                  {studioTab === "brief" && (
-                    <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 p-6">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                        Ready for Phase 2 · Agent 1
-                      </span>
-                      <h3 className="mt-3 text-base font-bold text-slate-900">
-                        Multimodal Brief Extraction &amp; Grounding Verifier
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                        In Phase 2,{" "}
-                        <code className="font-mono text-xs text-slate-800">
-                          POST /api/analyze
-                        </code>{" "}
-                        will run Agent 1 on this request and its{" "}
-                        {activeProject.referenceImages.length} reference
-                        image(s), verify every quote span deterministically,
-                        flag ambiguities &amp; contradictions, and build the
-                        one-click editable brief with explicit{" "}
-                        <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs text-amber-900">
-                          To be confirmed
-                        </code>{" "}
-                        markers.
-                      </p>
-                    </div>
-                  )}
-
-                  {studioTab === "checklist" && (
-                    <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/40 p-6">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                        Ready for Phase 3 · Agent 2
-                      </span>
-                      <h3 className="mt-3 text-base font-bold text-slate-900">
-                        Client Q&amp;A Loop &amp; Tickable Progress Checklist
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                        In Phase 3,{" "}
-                        <code className="font-mono text-xs text-slate-800">
-                          POST /api/clarify
-                        </code>{" "}
-                        will automatically promote client answers into confirmed
-                        brief fields and keep your tickable deliverables
-                        checklist synced live with the Client Portal.
-                      </p>
-                    </div>
-                  )}
-
-                  {studioTab === "prototype" && (
-                    <div className="rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 p-6">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-800">
-                        Ready for Phases 4 &amp; 5 · Agent 3
-                      </span>
-                      <h3 className="mt-3 text-base font-bold text-slate-900">
-                        Prototype-to-Canvas &amp; Client Visual Revision Diffs
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                        In Phases 4–5,{" "}
-                        <code className="font-mono text-xs text-slate-800">
-                          POST /api/prototype-canvas
-                        </code>{" "}
-                        will safely crawl your prototype URL into an editable
-                        multi-page Canvas for the client and return exact
-                        Before/After visual change diffs here.
-                      </p>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">

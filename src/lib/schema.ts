@@ -146,6 +146,18 @@ export const ReadinessStatusSchema = z.enum([
 ]);
 export type ReadinessStatus = z.infer<typeof ReadinessStatusSchema>;
 
+export const VerifierReportSchema = z.object({
+  quotesChecked: z.number().int(),
+  quotesVerified: z.number().int(),
+  downgradedClaims: z.number().int(),
+  droppedUngroundedItems: z.number().int(),
+  backstopAmbiguitiesAdded: z.number().int(),
+  backstopContradictionsAdded: z.number().int(),
+  tbcFieldsEnforced: z.array(DraftBriefFieldKeySchema),
+  notes: z.array(z.string()),
+});
+export type VerifierReport = z.infer<typeof VerifierReportSchema>;
+
 export const BriefAnalysisSchema = z.object({
   requirements: z.array(ExtractedItemSchema),
   ambiguities: z.array(VagueTermFlagSchema),
@@ -153,6 +165,7 @@ export const BriefAnalysisSchema = z.object({
   draftBrief: DraftBriefSchema,
   readiness: ReadinessStatusSchema,
   aiMeta: AIMetaSchema.optional(),
+  verifierReport: VerifierReportSchema.optional(),
 });
 export type BriefAnalysis = z.infer<typeof BriefAnalysisSchema>;
 
@@ -396,6 +409,63 @@ export const PatchProjectInputSchema = z.object({
     .optional(),
 });
 export type PatchProjectInput = z.infer<typeof PatchProjectInputSchema>;
+
+export const AnalyzeRequestSchema = z.object({
+  projectId: z.string().min(1),
+});
+export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
+
+export const ClarifyRequestSchema = z.object({
+  projectId: z.string().min(1),
+  answers: z
+    .array(
+      z.object({
+        questionId: z.string().min(1),
+        answer: z.string().trim().min(1, "Answer cannot be empty.").max(4000),
+      })
+    )
+    .min(1, "Please answer at least one question."),
+});
+export type ClarifyRequest = z.infer<typeof ClarifyRequestSchema>;
+
+export const PrototypeCanvasRequestSchema = z.object({
+  projectId: z.string().min(1),
+  mode: z.enum(["url", "html", "demo"]),
+  url: z.string().trim().max(2000).optional(),
+  rawHtml: z.string().max(400_000).optional(),
+  demoPreset: z.enum(["bakery", "saas", "agency"]).optional(),
+});
+export type PrototypeCanvasRequest = z.infer<
+  typeof PrototypeCanvasRequestSchema
+>;
+
+export const CanvasRevisionSubmitSchema = z.object({
+  projectId: z.string().min(1),
+  currentPages: z.array(CanvasPageSchema).min(1),
+  annotations: z.array(CanvasAnnotationSchema).default([]),
+  clientNote: z.string().trim().max(2000).default(""),
+});
+export type CanvasRevisionSubmitInput = z.infer<
+  typeof CanvasRevisionSubmitSchema
+>;
+
+export const DRAFT_BRIEF_FIELDS: Array<{
+  key: DraftBriefFieldKey;
+  label: string;
+  hint: string;
+  multiline: boolean;
+}> = [
+  { key: "projectTitle", label: "Project Title", hint: "Short name for the engagement", multiline: false },
+  { key: "summary", label: "Summary", hint: "What the client asked for, grounded in their wording", multiline: true },
+  { key: "targetAudience", label: "Target Audience", hint: "Who the product is for", multiline: true },
+  { key: "pagesAndScope", label: "Pages & Scope", hint: "Pages, sections, and scope boundaries", multiline: true },
+  { key: "coreFeatures", label: "Core Features", hint: "One confirmed feature per line", multiline: true },
+  { key: "designDirection", label: "Design Direction", hint: "Confirmed visual/brand direction", multiline: true },
+  { key: "timeline", label: "Timeline", hint: "Concrete launch date or deadline", multiline: false },
+  { key: "budget", label: "Budget", hint: "Concrete budget figure or range", multiline: false },
+  { key: "contentOwnership", label: "Content Ownership", hint: "Who supplies copy, images, logo", multiline: true },
+  { key: "definitionOfDone", label: "Definition of Done", hint: "Acceptance criteria for handoff", multiline: true },
+];
 
 export const PROJECT_STATUS_META: Record<
   ProjectStatus,
