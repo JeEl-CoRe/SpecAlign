@@ -149,25 +149,25 @@ export function SourcePane({
   };
 
   return (
-    <div className="space-y-4 lg:sticky lg:top-20">
+    <div className="space-y-4 lg:sticky lg:top-6">
       {/* Original Request Card */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div className="border border-[#D1D1CD] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D1CD] pb-3">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+            <h3 className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#111111]">
               Original Client Request
             </h3>
-            <p className="text-[11px] text-slate-500">
-              Verbatim grounding source ({rawRequest.length} chars)
+            <p className="mt-0.5 font-mono text-[11px] text-[#525252] tabular-nums">
+              Verbatim source ({rawRequest.length} chars)
             </p>
           </div>
           {focusedSpan && onClearFocus && (
             <button
               type="button"
               onClick={onClearFocus}
-              className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100"
+              className="rounded-[2px] border border-[#111111] bg-[#F4F4F2] px-2 py-0.5 font-mono text-[11px] font-medium text-[#111111] hover:bg-[#ECECE9]"
             >
-              Clear quote focus
+              Clear focus
             </button>
           )}
         </div>
@@ -179,67 +179,67 @@ export function SourcePane({
               type="button"
               onClick={() => toggleLayer("confirmed")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-opacity",
+                "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] font-medium transition-opacity",
                 layers.confirmed
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-slate-50 text-slate-400 opacity-70"
+                  ? "border-[#15803D] bg-[#15803D]/10 text-[#15803D]"
+                  : "border-[#D1D1CD] bg-[#F4F4F2] text-[#737370] opacity-70"
               )}
             >
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 bg-[#15803D]" />
               Confirmed
             </button>
             <button
               type="button"
               onClick={() => toggleLayer("ambiguous")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-opacity",
+                "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] font-medium transition-opacity",
                 layers.ambiguous
-                  ? "border-amber-300 bg-amber-50 text-amber-900"
-                  : "border-slate-200 bg-slate-50 text-slate-400 opacity-70"
+                  ? "border-[#B45309] bg-amber-100/70 text-[#B45309]"
+                  : "border-[#D1D1CD] bg-[#F4F4F2] text-[#737370] opacity-70"
               )}
             >
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <span className="h-2 w-2 bg-[#B45309]" />
               Unclear / Vague
             </button>
             <button
               type="button"
               onClick={() => toggleLayer("contradiction")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-opacity",
+                "inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[11px] font-medium transition-opacity",
                 layers.contradiction
-                  ? "border-rose-300 bg-rose-50 text-rose-800"
-                  : "border-slate-200 bg-slate-50 text-slate-400 opacity-70"
+                  ? "border-[#C83223] bg-[#FDECE9] text-[#69120A]"
+                  : "border-[#D1D1CD] bg-[#F4F4F2] text-[#737370] opacity-70"
               )}
             >
-              <span className="h-2 w-2 rounded-full bg-rose-500" />
+              <span className="h-2 w-2 bg-[#C83223]" />
               Contradictions
             </button>
           </div>
         )}
 
         {/* Highlighted Verbatim Text */}
-        <div className="mt-3 max-h-[420px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs leading-relaxed text-slate-800 sm:text-[13px]">
+        <div className="mt-3 max-h-[420px] overflow-y-auto whitespace-pre-wrap border border-[#D1D1CD] bg-[#F4F4F2] p-4 text-[13px] leading-[21px] text-[#111111]">
           {segments.map((seg) => {
             if (!seg.kind && !seg.focused) {
               return <span key={`${seg.start}-${seg.end}`}>{seg.text}</span>;
             }
             const kindClass =
               seg.kind === "contradiction"
-                ? "bg-rose-200/80 text-rose-950 decoration-rose-500 underline decoration-wavy underline-offset-2"
+                ? "bg-[#FDECE9] text-[#69120A] decoration-[#C83223] underline decoration-wavy underline-offset-2"
                 : seg.kind === "ambiguous"
-                  ? "bg-amber-200/75 text-amber-950"
+                  ? "bg-amber-200/75 text-[#111111]"
                   : seg.kind === "confirmed"
-                    ? "bg-emerald-100/90 text-emerald-950"
-                    : "bg-indigo-100 text-indigo-950";
+                    ? "bg-[#15803D]/15 text-[#111111]"
+                    : "bg-[#ECECE9] text-[#111111]";
 
             return (
               <mark
                 key={`${seg.start}-${seg.end}`}
                 className={cn(
-                  "rounded-xs px-0.5 transition-all",
+                  "px-0.5 transition-all",
                   kindClass,
                   seg.focused &&
-                    "ring-2 ring-indigo-600 ring-offset-1 font-semibold shadow-2xs"
+                    "ring-2 ring-[#111111] ring-offset-1 font-semibold"
                 )}
               >
                 {seg.text}
@@ -250,22 +250,22 @@ export function SourcePane({
       </div>
 
       {/* Reference Images Gallery + AI Observations */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
+      <div className="border border-[#D1D1CD] bg-white p-5">
+        <div className="flex items-center justify-between gap-2 border-b border-[#D1D1CD] pb-3">
           <div className="flex items-center gap-1.5">
-            <ImageIcon className="h-4 w-4 text-indigo-600" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+            <ImageIcon className="h-4 w-4 text-[#111111]" />
+            <h3 className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#111111]">
               Reference Images ({referenceImages.length})
             </h3>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">
+          <span className="inline-flex items-center gap-1 bg-[#FDECE9] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#69120A]">
             <ShieldCheck className="h-3 w-3" />
             Inspiration Only
           </span>
         </div>
 
         {referenceImages.length === 0 ? (
-          <p className="mt-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
+          <p className="mt-3 border border-dashed border-[#D1D1CD] bg-[#F4F4F2] p-4 text-center text-[13px] text-[#525252]">
             No reference images uploaded by the client.
           </p>
         ) : (
@@ -273,20 +273,20 @@ export function SourcePane({
             {referenceImages.map((img) => (
               <div
                 key={img.id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/50"
+                className="border border-[#D1D1CD] bg-[#F4F4F2]"
               >
                 <button
                   type="button"
                   onClick={() => onInspectImage(img)}
-                  className="group relative block aspect-[16/9] w-full overflow-hidden bg-slate-100 text-left"
+                  className="group relative block aspect-[16/9] w-full overflow-hidden bg-[#ECECE9] text-left"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={img.dataUrl}
                     alt={img.name}
-                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    className="h-full w-full object-cover transition-transform duration-150 group-hover:scale-105"
                   />
-                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-slate-900/75 px-2 py-1 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 bg-[#111111] px-2 py-1 font-mono text-[10px] uppercase text-white opacity-0 transition-opacity group-hover:opacity-100">
                     <Eye className="h-3 w-3" />
                     Inspect
                   </span>
@@ -294,10 +294,10 @@ export function SourcePane({
 
                 <div className="p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-xs font-semibold text-slate-900">
+                    <p className="truncate text-xs font-semibold text-[#111111]">
                       {img.name}
                     </p>
-                    <span className="shrink-0 font-mono text-[10px] text-slate-500">
+                    <span className="shrink-0 font-mono text-[10px] text-[#525252] tabular-nums">
                       {img.width && img.height
                         ? `${img.width}×${img.height}`
                         : ""}
@@ -306,17 +306,17 @@ export function SourcePane({
                   </div>
 
                   {img.aiObservations.length > 0 && (
-                    <div className="mt-2.5 space-y-1.5 border-t border-slate-200/70 pt-2.5">
-                      <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
-                        <Sparkles className="h-3 w-3 text-amber-600" />
+                    <div className="mt-2.5 space-y-1.5 border-t border-[#D1D1CD] pt-2.5">
+                      <div className="flex items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-[0.05em] text-[#69120A]">
+                        <Sparkles className="h-3 w-3 text-[#C83223]" />
                         <span>Reference Inspiration — Confirm with Client</span>
                       </div>
                       {img.aiObservations.map((obs, idx) => (
                         <div
                           key={`${img.id}-obs-${idx}`}
-                          className="rounded-lg border border-amber-200/70 bg-amber-50/60 px-2.5 py-1.5 text-[11px] leading-relaxed text-slate-700"
+                          className="border border-[#D1D1CD] bg-white px-2.5 py-1.5 text-[12px] leading-relaxed text-[#111111]"
                         >
-                          <span className="mr-1.5 rounded bg-amber-200/70 px-1 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-900">
+                          <span className="mr-1.5 bg-[#ECECE9] px-1 py-0.5 font-mono text-[9px] font-medium uppercase text-[#111111]">
                             {obs.category}
                           </span>
                           {obs.observation}

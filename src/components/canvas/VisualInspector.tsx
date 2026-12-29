@@ -137,26 +137,26 @@ export function VisualInspector({
   };
 
   return (
-    <aside className="flex h-full flex-col border-t border-slate-200 bg-slate-50/80 lg:border-l lg:border-t-0">
+    <aside className="flex h-full flex-col border-t border-[#D1D1CD] bg-[#F4F4F2] lg:border-l lg:border-t-0">
       {/* Inspector Header & Tabs */}
-      <div className="border-b border-slate-200 bg-white px-4 py-3">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-          Visual Inspector
+      <div className="border-b border-[#D1D1CD] bg-white px-4 py-3">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-[#C83223]">
+          Selected Section
         </p>
-        <p className="mt-0.5 truncate text-xs font-bold text-slate-900">
-          {section ? section.label : "Select a section to edit"}
+        <p className="mt-0.5 truncate text-[15px] font-semibold text-[#111111]">
+          {section ? section.label : "Click any block to edit"}
         </p>
 
         {section && (
-          <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-0.5 text-[11px]">
+          <div className="mt-3 grid grid-cols-3 border-b border-[#D1D1CD] text-[12px]">
             <button
               type="button"
               onClick={() => setTab("content")}
               className={cn(
-                "inline-flex items-center justify-center gap-1 rounded-md py-1.5 font-semibold transition-colors",
+                "-mb-px inline-flex items-center justify-center gap-1 border-b-2 py-2 font-semibold transition-colors duration-100",
                 tab === "content"
-                  ? "bg-white text-slate-900 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "border-[#C83223] text-[#111111]"
+                  : "border-transparent text-[#525252] hover:text-[#111111]"
               )}
             >
               <Type className="h-3 w-3" />
@@ -166,10 +166,10 @@ export function VisualInspector({
               type="button"
               onClick={() => setTab("style")}
               className={cn(
-                "inline-flex items-center justify-center gap-1 rounded-md py-1.5 font-semibold transition-colors",
+                "-mb-px inline-flex items-center justify-center gap-1 border-b-2 py-2 font-semibold transition-colors duration-100",
                 tab === "style"
-                  ? "bg-white text-slate-900 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "border-[#C83223] text-[#111111]"
+                  : "border-transparent text-[#525252] hover:text-[#111111]"
               )}
             >
               <Palette className="h-3 w-3" />
@@ -179,10 +179,10 @@ export function VisualInspector({
               type="button"
               onClick={() => setTab("comments")}
               className={cn(
-                "inline-flex items-center justify-center gap-1 rounded-md py-1.5 font-semibold transition-colors",
+                "-mb-px inline-flex items-center justify-center gap-1 border-b-2 py-2 font-semibold transition-colors duration-100",
                 tab === "comments"
-                  ? "bg-white text-slate-900 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "border-[#C83223] text-[#111111]"
+                  : "border-transparent text-[#525252] hover:text-[#111111]"
               )}
             >
               <MessageSquarePlus className="h-3 w-3" />
@@ -601,8 +601,8 @@ export function VisualInspector({
       </div>
 
       {/* Add New Section Block Footer */}
-      <div className="border-t border-slate-200 bg-white p-3">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+      <div className="border-t border-[#D1D1CD] bg-white p-3">
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.05em] text-[#525252]">
           Add Section Block to Page
         </p>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -611,7 +611,7 @@ export function VisualInspector({
               key={blk.type}
               type="button"
               onClick={() => onAddSection(blk.type)}
-              className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+              className="inline-flex items-center justify-center gap-1 rounded-[2px] border border-[#D1D1CD] bg-[#F4F4F2] px-2 py-1.5 text-[11px] font-semibold text-[#111111] transition-colors duration-100 hover:border-[#111111] hover:bg-white"
             >
               <Plus className="h-3 w-3" />
               {blk.label}

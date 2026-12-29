@@ -32,31 +32,28 @@ type ReqFilter = "all" | "confirmed" | "unclear" | "missing";
 const READINESS_META = {
   ready: {
     label: "Ready to Build",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    dot: "bg-emerald-500",
+    className: "bg-[#15803D] text-white",
   },
   needs_clarification: {
     label: "Needs Clarification",
-    className: "border-amber-200 bg-amber-50 text-amber-900",
-    dot: "bg-amber-500",
+    className: "bg-[#FDECE9] text-[#69120A]",
   },
   not_ready: {
     label: "Not Ready — High Risk",
-    className: "border-rose-200 bg-rose-50 text-rose-800",
-    dot: "bg-rose-500",
+    className: "bg-[#C83223] text-white",
   },
 } as const;
 
 const STATUS_PILL: Record<ExtractedItem["status"], string> = {
-  confirmed: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  unclear: "border-amber-200 bg-amber-50 text-amber-900",
-  missing: "border-slate-200 bg-slate-100 text-slate-700",
+  confirmed: "bg-[#15803D]/10 text-[#15803D]",
+  unclear: "bg-amber-100 text-[#B45309]",
+  missing: "bg-[#ECECE9] text-[#525252]",
 };
 
 const PRIORITY_PILL = {
-  high: "border-rose-200 bg-rose-50 text-rose-800",
-  medium: "border-amber-200 bg-amber-50 text-amber-900",
-  low: "border-slate-200 bg-slate-100 text-slate-700",
+  high: "bg-[#C83223] text-white",
+  medium: "bg-[#FDECE9] text-[#69120A]",
+  low: "bg-[#ECECE9] text-[#525252]",
 } as const;
 
 export function AuditPanel({
@@ -97,92 +94,95 @@ export function AuditPanel({
   return (
     <div className="space-y-5">
       {/* Telemetry & Grounding Verifier Strip */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="border border-[#D1D1CD] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D1D1CD] pb-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+                "px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em]",
                 readiness.className
               )}
             >
-              <span className={cn("h-2 w-2 rounded-full", readiness.dot)} />
               {readiness.label}
             </span>
 
             {aiMeta && (
               <span
                 title={aiMeta.fallbackReason || `Model: ${aiMeta.modelId}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                className="inline-flex items-center gap-1.5 bg-[#ECECE9] px-2.5 py-0.5 font-mono text-[11px] text-[#525252]"
               >
-                <Cpu className="h-3.5 w-3.5 text-indigo-600" />
+                <Cpu className="h-3 w-3 text-[#111111]" />
                 {aiMeta.mode === "ai"
                   ? `${aiMeta.provider} · ${aiMeta.modelId}`
-                  : "Zero-Key Heuristic Fallback"}
+                  : "Local Engine ($0)"}
               </span>
             )}
           </div>
 
           {report && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-800">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1 bg-[#15803D]/10 px-2 py-0.5 font-medium text-[#15803D] tabular-nums">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {report.quotesVerified}/{report.quotesChecked} quotes verified
               </span>
               {report.downgradedClaims > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-medium text-amber-900">
+                <span className="inline-flex items-center gap-1 bg-[#FDECE9] px-2 py-0.5 font-medium text-[#69120A]">
                   <ShieldAlert className="h-3.5 w-3.5" />
-                  {report.downgradedClaims} ungrounded downgraded
+                  {report.downgradedClaims} downgraded
                 </span>
               )}
             </div>
           )}
         </div>
 
-        {/* Summary Counters */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-          <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/50 px-3 py-2">
-            <p className="text-[11px] font-medium text-emerald-800">
+        {/* Tabular Counters */}
+        <div className="mt-4 grid grid-cols-2 gap-px bg-[#D1D1CD] sm:grid-cols-5 border border-[#D1D1CD]">
+          <div className="bg-white px-3 py-2.5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.05em] text-[#15803D]">
               Confirmed
             </p>
-            <p className="mt-0.5 text-lg font-bold text-emerald-950">
+            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#111111]">
               {counts.confirmed}
             </p>
           </div>
-          <div className="rounded-xl border border-amber-200/70 bg-amber-50/50 px-3 py-2">
-            <p className="text-[11px] font-medium text-amber-900">Unclear</p>
-            <p className="mt-0.5 text-lg font-bold text-amber-950">
+          <div className="bg-white px-3 py-2.5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.05em] text-[#B45309]">
+              Unclear
+            </p>
+            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#111111]">
               {counts.unclear}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-            <p className="text-[11px] font-medium text-slate-600">Missing</p>
-            <p className="mt-0.5 text-lg font-bold text-slate-900">
+          <div className="bg-white px-3 py-2.5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.05em] text-[#525252]">
+              Missing
+            </p>
+            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#111111]">
               {counts.missing}
             </p>
           </div>
-          <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 px-3 py-2">
-            <p className="text-[11px] font-medium text-amber-900">
+          <div className="bg-white px-3 py-2.5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.05em] text-[#B45309]">
               Ambiguities
             </p>
-            <p className="mt-0.5 text-lg font-bold text-amber-950">
+            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#111111]">
               {analysis.ambiguities.length}
             </p>
           </div>
-          <div className="rounded-xl border border-rose-200/80 bg-rose-50/60 px-3 py-2">
-            <p className="text-[11px] font-medium text-rose-800">
-              Contradictions
+          <div className="bg-white px-3 py-2.5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.05em] text-[#C83223]">
+              Conflicts
             </p>
-            <p className="mt-0.5 text-lg font-bold text-rose-950">
+            <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[#C83223]">
               {analysis.contradictions.length}
             </p>
           </div>
         </div>
 
         {report && report.notes.length > 0 && (
-          <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-[11px] text-slate-600">
-            <strong className="font-semibold text-slate-800">
-              Grounding Guard:
+          <div className="mt-3 border border-[#D1D1CD] bg-[#F4F4F2] px-3 py-2 text-[12px] text-[#525252]">
+            <strong className="font-semibold text-[#111111]">
+              Grounding Check:
             </strong>{" "}
             {report.notes.join(" ")}
           </div>
@@ -191,35 +191,36 @@ export function AuditPanel({
 
       {/* Contradiction Alerts */}
       {analysis.contradictions.length > 0 && (
-        <section className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-xs">
-          <div className="flex items-center gap-2">
-            <AlertOctagon className="h-4 w-4 text-rose-600" />
-            <h3 className="text-sm font-bold text-rose-950">
-              Contradiction Alerts ({analysis.contradictions.length})
+        <section className="border-2 border-[#C83223] bg-white p-5">
+          <div className="flex items-center gap-2 border-b border-[#D1D1CD] pb-2.5">
+            <AlertOctagon className="h-4 w-4 text-[#C83223]" />
+            <h3 className="text-[16px] font-semibold text-[#111111]">
+              Contradictions Detected ({analysis.contradictions.length})
             </h3>
           </div>
-          <p className="mt-1 text-xs text-rose-800">
-            Conflicting client statements detected — related brief fields are
-            held at <strong>To be confirmed</strong> until resolved.
+          <p className="mt-2 text-[13px] text-[#525252]">
+            Conflicting statements found — affected brief fields stay at{" "}
+            <strong className="text-[#111111]">To be confirmed</strong> until
+            resolved.
           </p>
 
           <div className="mt-3 space-y-3">
             {analysis.contradictions.map((c) => (
               <div
                 key={c.id}
-                className="rounded-xl border border-rose-200 bg-white p-3.5 shadow-2xs"
+                className="border border-[#D1D1CD] bg-[#F4F4F2] p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-rose-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-rose-800">
+                  <span className="bg-[#C83223] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-white">
                     {c.severity} severity
                   </span>
                   {c.resolved && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                    <span className="bg-[#15803D] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-white">
                       Resolved
                     </span>
                   )}
                 </div>
-                <p className="mt-2 text-xs font-medium leading-relaxed text-slate-800">
+                <p className="mt-2 text-[13px] font-medium leading-relaxed text-[#111111]">
                   {c.explanation}
                 </p>
 
@@ -228,17 +229,17 @@ export function AuditPanel({
                     type="button"
                     onClick={() => onFocusSpan(c.quoteA)}
                     className={cn(
-                      "rounded-lg border p-2.5 text-left transition-all",
+                      "border p-3 text-left transition-colors duration-100",
                       focusedSpan?.start === c.quoteA.start &&
                         focusedSpan?.end === c.quoteA.end
-                        ? "border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-200"
-                        : "border-rose-200/80 bg-rose-50/40 hover:border-rose-300"
+                        ? "border-2 border-[#111111] bg-white"
+                        : "border-[#D1D1CD] bg-[#FDECE9] hover:border-[#111111]"
                     )}
                   >
-                    <span className="block text-[10px] font-bold uppercase tracking-wide text-rose-700">
-                      Quote A (Click to highlight)
+                    <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.05em] text-[#69120A]">
+                      Quote A · Highlight
                     </span>
-                    <span className="mt-1 block text-xs italic text-slate-800">
+                    <span className="mt-1 block text-xs italic text-[#111111]">
                       &ldquo;{c.quoteA.quote}&rdquo;
                     </span>
                   </button>
@@ -247,17 +248,17 @@ export function AuditPanel({
                     type="button"
                     onClick={() => onFocusSpan(c.quoteB)}
                     className={cn(
-                      "rounded-lg border p-2.5 text-left transition-all",
+                      "border p-3 text-left transition-colors duration-100",
                       focusedSpan?.start === c.quoteB.start &&
                         focusedSpan?.end === c.quoteB.end
-                        ? "border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-200"
-                        : "border-rose-200/80 bg-rose-50/40 hover:border-rose-300"
+                        ? "border-2 border-[#111111] bg-white"
+                        : "border-[#D1D1CD] bg-[#FDECE9] hover:border-[#111111]"
                     )}
                   >
-                    <span className="block text-[10px] font-bold uppercase tracking-wide text-rose-700">
-                      Quote B (Click to highlight)
+                    <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.05em] text-[#69120A]">
+                      Quote B · Highlight
                     </span>
-                    <span className="mt-1 block text-xs italic text-slate-800">
+                    <span className="mt-1 block text-xs italic text-[#111111]">
                       &ldquo;{c.quoteB.quote}&rdquo;
                     </span>
                   </button>
@@ -269,11 +270,11 @@ export function AuditPanel({
       )}
 
       {/* Filterable Requirements Audit */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="border border-[#D1D1CD] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D1D1CD] pb-3">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            <h3 className="text-sm font-bold text-slate-900">
+            <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+            <h3 className="text-[16px] font-semibold text-[#111111]">
               Requirements Audit
             </h3>
           </div>
@@ -292,10 +293,10 @@ export function AuditPanel({
                 type="button"
                 onClick={() => setReqFilter(f.id)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                  "rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors duration-100",
                   reqFilter === f.id
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+                    ? "bg-[#111111] text-white"
+                    : "border border-[#D1D1CD] bg-[#F4F4F2] text-[#525252] hover:border-[#111111] hover:text-[#111111]"
                 )}
               >
                 {f.label}
@@ -306,7 +307,7 @@ export function AuditPanel({
 
         <div className="mt-3 space-y-2.5">
           {filteredRequirements.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-500">
+            <p className="border border-dashed border-[#D1D1CD] bg-[#F4F4F2] p-5 text-center text-[13px] text-[#525252]">
               No requirements in this filter.
             </p>
           ) : (
@@ -321,42 +322,40 @@ export function AuditPanel({
                 <div
                   key={item.id}
                   className={cn(
-                    "rounded-xl border p-3.5 transition-all",
+                    "border p-4 transition-colors duration-100",
                     isFocused
-                      ? "border-indigo-400 bg-indigo-50/30 ring-2 ring-indigo-100"
-                      : "border-slate-200/90 bg-slate-50/40"
+                      ? "border-2 border-[#111111] bg-white"
+                      : "border-[#D1D1CD] bg-[#F4F4F2]"
                   )}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={cn(
-                          "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                          STATUS_PILL[item.status]
-                        )}
-                      >
-                        {item.status}
-                      </span>
-                      <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700">
-                        {item.category}
-                      </span>
-                      {item.verificationFlag === "downgraded_ungrounded" && (
-                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                          Downgraded (ungrounded quote)
-                        </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 font-mono text-[10px] font-medium uppercase",
+                        STATUS_PILL[item.status]
                       )}
-                      {item.verificationFlag === "qa_confirmed" && (
-                        <span className="rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800">
-                          Confirmed via Client Q&amp;A
-                        </span>
-                      )}
-                    </div>
+                    >
+                      {item.status}
+                    </span>
+                    <span className="bg-[#ECECE9] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#525252]">
+                      {item.category}
+                    </span>
+                    {item.verificationFlag === "downgraded_ungrounded" && (
+                      <span className="bg-[#FDECE9] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#69120A]">
+                        Downgraded (ungrounded)
+                      </span>
+                    )}
+                    {item.verificationFlag === "qa_confirmed" && (
+                      <span className="bg-[#15803D] px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
+                        Confirmed via Client Q&amp;A
+                      </span>
+                    )}
                   </div>
 
-                  <p className="mt-2 text-xs font-semibold leading-relaxed text-slate-900">
+                  <p className="mt-2 text-[14px] font-semibold leading-snug text-[#111111]">
                     {item.text}
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                  <p className="mt-1 text-[12px] leading-relaxed text-[#525252]">
                     {item.rationale}
                   </p>
 
@@ -364,9 +363,9 @@ export function AuditPanel({
                     <button
                       type="button"
                       onClick={() => onFocusSpan(item.span)}
-                      className="mt-2.5 inline-flex max-w-full items-start gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left text-[11px] text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
+                      className="mt-2.5 inline-flex max-w-full items-start gap-1.5 border border-[#D1D1CD] bg-white px-2.5 py-1.5 text-left text-[12px] text-[#111111] transition-colors duration-100 hover:border-[#111111]"
                     >
-                      <Quote className="mt-0.5 h-3 w-3 shrink-0 text-indigo-500" />
+                      <Quote className="mt-0.5 h-3 w-3 shrink-0 text-[#C83223]" />
                       <span className="line-clamp-2 italic">
                         &ldquo;{item.span.quote}&rdquo;
                       </span>
@@ -380,21 +379,21 @@ export function AuditPanel({
       </section>
 
       {/* Ambiguity Scanner Cards */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
+      <section className="border border-[#D1D1CD] bg-white p-5">
+        <div className="flex items-center justify-between gap-2 border-b border-[#D1D1CD] pb-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
-            <h3 className="text-sm font-bold text-slate-900">
+            <AlertTriangle className="h-4 w-4 text-[#B45309]" />
+            <h3 className="text-[16px] font-semibold text-[#111111]">
               Ambiguity Scanner ({analysis.ambiguities.length})
             </h3>
           </div>
-          <span className="text-[11px] text-slate-500">
-            Vague phrases flagged deterministically
+          <span className="font-mono text-[11px] text-[#525252]">
+            Click to highlight
           </span>
         </div>
 
         {analysis.ambiguities.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3.5 text-xs text-emerald-800">
+          <p className="mt-3 border border-[#15803D] bg-[#15803D]/5 p-3.5 text-[13px] text-[#15803D]">
             No subjective or ambiguous buzzwords flagged in this request.
           </p>
         ) : (
@@ -405,24 +404,28 @@ export function AuditPanel({
                 type="button"
                 onClick={() => onFocusSpan(amb.span)}
                 className={cn(
-                  "rounded-xl border p-3 text-left transition-all",
+                  "border p-3.5 text-left transition-colors duration-100",
                   focusedSpan?.start === amb.span.start &&
                     focusedSpan?.end === amb.span.end
-                    ? "border-indigo-400 bg-indigo-50/30 ring-2 ring-indigo-100"
-                    : "border-amber-200/80 bg-amber-50/40 hover:border-amber-300"
+                    ? "border-2 border-[#111111] bg-white"
+                    : "border-[#D1D1CD] bg-[#F4F4F2] hover:border-[#111111]"
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-amber-200/80 px-2 py-0.5 font-mono text-xs font-bold text-amber-950">
+                  <span className="bg-[#111111] px-2 py-0.5 font-mono text-xs font-semibold text-white">
                     &ldquo;{amb.term}&rdquo;
                   </span>
-                  <span className="text-[10px] font-medium text-amber-800">
-                    Highlight quote
-                  </span>
+                  {amb.resolved && (
+                    <span className="font-mono text-[10px] uppercase text-[#15803D]">
+                      Resolved
+                    </span>
+                  )}
                 </div>
-                <p className="mt-2 text-xs text-slate-700">{amb.whyAmbiguous}</p>
-                <p className="mt-1.5 flex items-start gap-1 text-[11px] font-medium text-amber-900">
-                  <HelpCircle className="mt-0.5 h-3 w-3 shrink-0 text-amber-700" />
+                <p className="mt-2 text-[13px] text-[#525252]">
+                  {amb.whyAmbiguous}
+                </p>
+                <p className="mt-1.5 flex items-start gap-1 text-[12px] font-medium text-[#111111]">
+                  <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C83223]" />
                   <span>Decision needed: {amb.decisionNeeded}</span>
                 </p>
               </button>
@@ -431,62 +434,58 @@ export function AuditPanel({
         )}
       </section>
 
-      {/* Generated Clarifying Questions Preview */}
+      {/* Generated Clarifying Questions */}
       {questions.length > 0 && (
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
+        <section className="border border-[#D1D1CD] bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D1CD] pb-3">
             <div className="flex items-center gap-2">
-              <MessageSquareMore className="h-4 w-4 text-indigo-600" />
-              <h3 className="text-sm font-bold text-slate-900">
-                Prioritized Client Questions ({questions.length})
+              <MessageSquareMore className="h-4 w-4 text-[#C83223]" />
+              <h3 className="text-[16px] font-semibold text-[#111111]">
+                Client Clarifying Questions ({questions.length})
               </h3>
             </div>
-            <span className="text-[11px] text-slate-500">
-              {questions.filter((q) => Boolean(q.answer)).length}/{questions.length} answered in Client Portal
+            <span className="font-mono text-[11px] text-[#525252] tabular-nums">
+              {questions.filter((q) => Boolean(q.answer)).length}/
+              {questions.length} answered
             </span>
           </div>
 
-          <div className="mt-3 space-y-2">
+          <div className="mt-3 space-y-2.5">
             {questions.map((q, idx) => (
               <div
                 key={q.id}
-                className={cn(
-                  "rounded-xl border p-3 text-xs",
-                  q.answer
-                    ? "border-emerald-200/80 bg-emerald-50/40"
-                    : "border-slate-200/80 bg-slate-50/60"
-                )}
+                className="border border-[#D1D1CD] bg-[#F4F4F2] p-3.5 text-[13px]"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] font-bold text-slate-400">
+                  <span className="font-mono text-[11px] font-bold text-[#525252]">
                     Q{idx + 1}
                   </span>
                   <span
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
+                      "px-2 py-0.5 font-mono text-[10px] font-medium uppercase",
                       PRIORITY_PILL[q.priority]
                     )}
                   >
                     {q.priority}
                   </span>
                   {q.targetBriefField && (
-                    <span className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
+                    <span className="bg-[#ECECE9] px-1.5 py-0.5 font-mono text-[10px] text-[#525252]">
                       {q.targetBriefField}
                     </span>
                   )}
                   {q.answer && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                    <span className="bg-[#15803D] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-white">
                       Answered
                     </span>
                   )}
                 </div>
-                <p className="mt-1.5 font-semibold text-slate-900">
+                <p className="mt-1.5 font-semibold text-[#111111]">
                   {q.question}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">{q.reason}</p>
+                <p className="mt-1 text-[12px] text-[#525252]">{q.reason}</p>
                 {q.answer && (
-                  <p className="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-emerald-950 ring-1 ring-emerald-200/70">
-                    <strong className="font-semibold text-emerald-800">
+                  <p className="mt-2 border-l-2 border-[#15803D] bg-white px-3 py-2 text-[#111111]">
+                    <strong className="font-semibold text-[#15803D]">
                       Client Answer:
                     </strong>{" "}
                     {q.answer}

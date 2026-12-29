@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  ArrowRight,
   CheckCircle2,
   CheckSquare,
   Layout,
@@ -10,7 +9,6 @@ import {
   MessageSquare,
   Palette,
   PlusCircle,
-  Sparkles,
   Type,
 } from "lucide-react";
 import type {
@@ -45,26 +43,10 @@ function isHexColor(val: string): boolean {
 }
 
 const BUCKET_META = {
-  text: {
-    label: "Text & Copy",
-    badge: "bg-indigo-100 text-indigo-800",
-    icon: Type,
-  },
-  style: {
-    label: "Style & Colors",
-    badge: "bg-amber-100 text-amber-900",
-    icon: Palette,
-  },
-  layout: {
-    label: "Layout & Sections",
-    badge: "bg-sky-100 text-sky-800",
-    icon: Layout,
-  },
-  annotation: {
-    label: "Pinned Notes",
-    badge: "bg-rose-100 text-rose-800",
-    icon: MessageSquare,
-  },
+  text: { label: "Text & Copy", icon: Type },
+  style: { label: "Style & Colors", icon: Palette },
+  layout: { label: "Layout & Sections", icon: Layout },
+  annotation: { label: "Pinned Notes", icon: MessageSquare },
 } as const;
 
 export function RevisionDiffPanel({
@@ -105,14 +87,14 @@ export function RevisionDiffPanel({
 
   if (!activeRevision) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center">
-        <p className="text-xs font-semibold text-slate-700">
+      <section className="border border-dashed border-[#D1D1CD] bg-white p-6 text-center">
+        <p className="text-[14px] font-semibold text-[#111111]">
           No client visual revisions submitted yet
         </p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-[13px] text-[#525252]">
           Once the client edits pages in the Client Portal Canvas and clicks
-          &ldquo;Send Frontend Edits&rdquo;, exact Before → After diff cards
-          will appear here automatically.
+          &ldquo;Send Frontend Edits&rdquo;, Before → After diff cards will
+          appear here automatically.
         </p>
       </section>
     );
@@ -135,7 +117,9 @@ export function RevisionDiffPanel({
 
     if (freshItems.length === 0) {
       setIsUpdating(false);
-      setFeedbackMsg("All changes from this revision are already in your checklist.");
+      setFeedbackMsg(
+        "All changes from this revision are already in your checklist."
+      );
       return;
     }
 
@@ -147,22 +131,25 @@ export function RevisionDiffPanel({
           checklist: [...project.checklist, ...freshItems],
           logEvent: {
             actor: "freelancer",
-            summary: `Imported ${freshItems.length} Canvas visual revision task(s) into the Progress Checklist.`,
+            summary: `Imported ${freshItems.length} Canvas visual revision task(s) into the Deliverables Checklist.`,
           },
         }),
       });
       const payload = await res.json();
-      if (!res.ok) throw new Error(payload?.error || "Failed to update checklist.");
+      if (!res.ok)
+        throw new Error(payload?.error || "Failed to update checklist.");
 
       const updated = payload.project as Project;
       broadcastProjectSync("project_updated", updated.id);
       onProjectUpdated(updated);
       setFeedbackMsg(
-        `Added ${freshItems.length} change request(s) straight to your Progress Checklist!`
+        `Added ${freshItems.length} change request(s) to your Deliverables Checklist.`
       );
     } catch (error) {
       setFeedbackMsg(
-        error instanceof Error ? error.message : "Could not add changes to checklist."
+        error instanceof Error
+          ? error.message
+          : "Could not add changes to checklist."
       );
     } finally {
       setIsUpdating(false);
@@ -209,11 +196,13 @@ export function RevisionDiffPanel({
       broadcastProjectSync("canvas_updated", updated.id);
       onProjectUpdated(updated);
       setFeedbackMsg(
-        "Revisions marked as applied! Canvas baseline synced to latest approved version."
+        "Revisions marked as applied. Canvas baseline updated."
       );
     } catch (error) {
       setFeedbackMsg(
-        error instanceof Error ? error.message : "Could not mark revisions applied."
+        error instanceof Error
+          ? error.message
+          : "Could not mark revisions applied."
       );
     } finally {
       setIsUpdating(false);
@@ -221,34 +210,33 @@ export function RevisionDiffPanel({
   };
 
   return (
-    <section className="rounded-2xl border border-rose-200/90 bg-white p-5 shadow-xs">
+    <section className="flex flex-col gap-5 border-2 border-[#111111] bg-white p-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D1D1CD] pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700">
-              <Sparkles className="h-3.5 w-3.5" />
-              Client Canvas Revisions
+            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#C83223]">
+              Client Visual Diffs
             </span>
             {activeRevision.appliedByFreelancer ? (
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+              <span className="bg-[#15803D] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-white">
                 Applied{" "}
                 {activeRevision.appliedAt
                   ? formatRelativeTime(activeRevision.appliedAt)
                   : ""}
               </span>
             ) : (
-              <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-800">
-                Action Required · {activeRevision.diffs.length} Change
-                {activeRevision.diffs.length === 1 ? "" : "s"}
+              <span className="bg-[#C83223] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-white">
+                {activeRevision.diffs.length} Change
+                {activeRevision.diffs.length === 1 ? "" : "s"} Requested
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-700">
+          <p className="mt-1.5 text-[14px] leading-[21px] text-[#111111]">
             {activeRevision.aiSummary}
           </p>
           {activeRevision.clientNote && (
-            <p className="mt-2 rounded-lg border border-indigo-200/70 bg-indigo-50/50 px-3 py-1.5 text-xs text-indigo-950">
+            <p className="mt-2 border-l-2 border-[#111111] bg-[#F4F4F2] px-3 py-2 text-[13px] text-[#111111]">
               <strong className="font-semibold">Client Note:</strong> &ldquo;
               {activeRevision.clientNote}&rdquo;
             </p>
@@ -260,12 +248,12 @@ export function RevisionDiffPanel({
             type="button"
             disabled={isUpdating}
             onClick={() => void handleAddChangesToChecklist()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#111111] bg-white px-3.5 py-2 text-xs font-semibold text-[#111111] transition-colors duration-100 hover:bg-[#ECECE9] disabled:opacity-50"
           >
             {isUpdating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <PlusCircle className="h-3.5 w-3.5 text-indigo-600" />
+              <PlusCircle className="h-3.5 w-3.5" />
             )}
             Add Changes to Checklist
           </button>
@@ -275,7 +263,7 @@ export function RevisionDiffPanel({
               type="button"
               disabled={isUpdating}
               onClick={() => void handleMarkApplied()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#C83223] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:opacity-50"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               Mark Revisions Applied
@@ -284,10 +272,10 @@ export function RevisionDiffPanel({
         </div>
       </div>
 
-      {/* Revision History Switcher (if multiple submissions) */}
+      {/* Submission Switcher */}
       {revisions.length > 1 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-slate-500">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-[11px] uppercase text-[#525252]">
             Submissions:
           </span>
           {revisions.map((rev, idx) => (
@@ -296,10 +284,10 @@ export function RevisionDiffPanel({
               type="button"
               onClick={() => setSelectedRevId(rev.id)}
               className={cn(
-                "rounded-lg px-2.5 py-1 text-[11px] font-semibold",
+                "rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-medium",
                 rev.id === activeRevision.id
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  ? "bg-[#111111] text-white"
+                  : "border border-[#D1D1CD] bg-[#F4F4F2] text-[#525252] hover:border-[#111111]"
               )}
             >
               #{revisions.length - idx} ({rev.diffs.length} diffs ·{" "}
@@ -310,14 +298,14 @@ export function RevisionDiffPanel({
       )}
 
       {feedbackMsg && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-900">
-          <CheckSquare className="h-3.5 w-3.5 text-emerald-600" />
+        <div className="flex items-center gap-2 border border-[#15803D] bg-[#15803D]/5 px-3.5 py-2 text-xs font-semibold text-[#15803D]">
+          <CheckSquare className="h-3.5 w-3.5" />
           <span>{feedbackMsg}</span>
         </div>
       )}
 
       {/* Category Filters */}
-      <div className="mt-4 flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {(
           [
             { id: "all", label: `All (${bucketCounts.all})` },
@@ -335,10 +323,10 @@ export function RevisionDiffPanel({
             type="button"
             onClick={() => setFilter(tab.id)}
             className={cn(
-              "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors",
+              "rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors duration-100",
               filter === tab.id
-                ? "bg-slate-900 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+                ? "bg-[#111111] text-white"
+                : "border border-[#D1D1CD] bg-[#F4F4F2] text-[#525252] hover:border-[#111111] hover:text-[#111111]"
             )}
           >
             {tab.label}
@@ -346,8 +334,8 @@ export function RevisionDiffPanel({
         ))}
       </div>
 
-      {/* Categorized Before -> After Visual Diff Cards */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      {/* Stitch-Style Before (#F4F4F2) vs Client Edit After (#FDECE9) Diff Cards */}
+      <div className="flex flex-col gap-4">
         {filteredDiffs.map((diff) => {
           const bucket = mapFilterBucket(diff.category);
           const meta = BUCKET_META[bucket];
@@ -358,68 +346,54 @@ export function RevisionDiffPanel({
             isHexColor(diff.after);
 
           return (
-            <div
+            <article
               key={diff.id}
-              className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-3.5"
+              className="flex flex-col gap-3 border border-[#D1D1CD] bg-white p-5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold",
-                      meta.badge
-                    )}
-                  >
-                    <Icon className="h-3 w-3" />
-                    {meta.label}
-                  </span>
-                  <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
-                    {diff.pageTitle}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D1CD] pb-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#C83223]">
+                    {diff.pageTitle} · {diff.sectionLabel} · {diff.label}
                   </span>
                 </div>
-                <span className="text-[10px] font-medium text-slate-500">
-                  {diff.sectionLabel}
+                <span className="inline-flex items-center gap-1 bg-[#ECECE9] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#525252]">
+                  <Icon className="h-3 w-3" />
+                  {meta.label}
                 </span>
               </div>
 
-              <p className="mt-2 text-xs font-bold text-slate-900">
-                {diff.label}
-              </p>
-
-              <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">
-                <div className="rounded-lg border border-rose-200/80 bg-rose-50/60 p-2">
-                  <span className="block text-[9px] font-bold uppercase tracking-wider text-rose-700">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="flex flex-col gap-1 bg-[#F4F4F2] p-4">
+                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-[#525252]">
                     Before
                   </span>
-                  <div className="mt-0.5 flex items-center gap-1.5 break-words text-rose-950">
+                  <div className="flex items-center gap-2 break-words text-[14px] leading-[21px] text-[#525252]">
                     {showSwatches && (
                       <span
-                        className="inline-block h-3.5 w-3.5 shrink-0 rounded border border-slate-300"
+                        className="inline-block h-4 w-4 shrink-0 border border-[#111111]"
                         style={{ backgroundColor: diff.before }}
                       />
                     )}
-                    <span className="font-medium">{diff.before}</span>
+                    <span>{diff.before}</span>
                   </div>
                 </div>
 
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-
-                <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/60 p-2">
-                  <span className="block text-[9px] font-bold uppercase tracking-wider text-emerald-700">
-                    After
+                <div className="flex flex-col gap-1 bg-[#FDECE9] p-4">
+                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-[#69120A]">
+                    Client Edit (After)
                   </span>
-                  <div className="mt-0.5 flex items-center gap-1.5 break-words text-emerald-950">
+                  <div className="flex items-center gap-2 break-words text-[14px] font-medium leading-[21px] text-[#69120A]">
                     {showSwatches && (
                       <span
-                        className="inline-block h-3.5 w-3.5 shrink-0 rounded border border-slate-300"
+                        className="inline-block h-4 w-4 shrink-0 border border-[#69120A]"
                         style={{ backgroundColor: diff.after }}
                       />
                     )}
-                    <span className="font-semibold">{diff.after}</span>
+                    <span>{diff.after}</span>
                   </div>
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

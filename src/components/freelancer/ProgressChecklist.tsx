@@ -29,20 +29,20 @@ const ORIGIN_BADGE: Record<
   { label: string; className: string }
 > = {
   initial: {
-    label: "Agent 1 Audit",
-    className: "bg-slate-100 text-slate-700",
+    label: "Audit",
+    className: "bg-[#ECECE9] text-[#525252]",
   },
   qa_update: {
     label: "From Client Q&A",
-    className: "bg-indigo-100 text-indigo-800",
+    className: "bg-[#111111] text-white",
   },
   canvas_revision: {
-    label: "Canvas Revision",
-    className: "bg-rose-100 text-rose-800",
+    label: "Canvas Diff",
+    className: "bg-[#C83223] text-white",
   },
   manual: {
-    label: "Custom Task",
-    className: "bg-emerald-100 text-emerald-800",
+    label: "Custom",
+    className: "bg-[#F4F4F2] text-[#111111]",
   },
 };
 
@@ -223,54 +223,49 @@ export function ProgressChecklist({
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+    <section className="border border-[#D1D1CD] bg-white p-6">
       {/* Header + Progress Meter */}
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-start">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#111111] pb-4 sm:flex-row sm:items-end">
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-base font-bold text-slate-900">
-              Deliverables &amp; Progress Checklist
+            <h3 className="text-[20px] font-semibold text-[#111111]">
+              Deliverables Checklist
             </h3>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800">
+            <span className="bg-[#ECECE9] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#111111]">
               {stats.percent}% Complete
             </span>
             {isSaving && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#525252]">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 Syncing...
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Tick deliverables as you build — live completion percentage syncs
-            automatically to the Client Portal.
+          <p className="mt-1 text-[13px] text-[#525252]">
+            Tick items as you build — syncs live to the Client Portal.
           </p>
 
-          {/* Progress Bar */}
           <div className="mt-3 max-w-xl">
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-1.5 w-full bg-[#E2E2DE]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
+                className="h-full bg-[#C83223] transition-all duration-150"
                 style={{ width: `${stats.percent}%` }}
               />
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+            <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#525252] tabular-nums">
               <span>
-                <strong className="text-slate-800">{stats.completed}</strong> of{" "}
-                <strong className="text-slate-800">{stats.total}</strong>{" "}
+                <strong className="text-[#111111]">{stats.completed}</strong> /{" "}
+                <strong className="text-[#111111]">{stats.total}</strong>{" "}
                 completed
               </span>
               <span>·</span>
-              <span>
-                <strong className="text-emerald-700">{stats.confirmed}</strong>{" "}
-                confirmed
-              </span>
+              <span className="text-[#15803D]">{stats.confirmed} confirmed</span>
               {stats.fromQa > 0 && (
                 <>
                   <span>·</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-indigo-700">
-                    <Sparkles className="h-3 w-3" />
-                    {stats.fromQa} added from Client Q&amp;A
+                  <span className="inline-flex items-center gap-1 text-[#111111]">
+                    <Sparkles className="h-3 w-3 text-[#C83223]" />
+                    {stats.fromQa} from Client Q&amp;A
                   </span>
                 </>
               )}
@@ -286,7 +281,7 @@ export function ProgressChecklist({
                 type="button"
                 onClick={handleMarkProjectComplete}
                 disabled={isSaving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#15803D] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:opacity-60"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Mark Project Completed
@@ -296,7 +291,7 @@ export function ProgressChecklist({
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#111111] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-100 hover:bg-[#C83223]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Task
@@ -305,7 +300,7 @@ export function ProgressChecklist({
       </div>
 
       {errorMsg && (
-        <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+        <div className="mt-3 border border-[#B91C1C] bg-[#FDECE9] px-3.5 py-2.5 text-xs text-[#69120A]">
           {errorMsg}
         </div>
       )}
@@ -314,16 +309,16 @@ export function ProgressChecklist({
       {showAddForm && (
         <form
           onSubmit={handleAddCustomTask}
-          className="mt-4 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4"
+          className="mt-4 space-y-3 border border-[#111111] bg-[#F4F4F2] p-4"
         >
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-slate-900">
+            <h4 className="font-mono text-xs font-medium uppercase tracking-[0.05em] text-[#111111]">
               Add Custom Deliverable / Task
             </h4>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+              className="p-1 text-[#525252] hover:text-[#111111]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -335,7 +330,7 @@ export function ProgressChecklist({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Task title (e.g., Build responsive menu section)"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="rounded-[2px] border border-[#D1D1CD] bg-white px-3 py-2 text-[13px] text-[#111111] focus:border-[#111111] focus:outline-none"
             />
             <select
               value={newStatus}
@@ -344,7 +339,7 @@ export function ProgressChecklist({
                   e.target.value as ChecklistItem["verificationStatus"]
                 )
               }
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="rounded-[2px] border border-[#D1D1CD] bg-white px-3 py-2 text-[13px] font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
             >
               <option value="confirmed">Status: Confirmed</option>
               <option value="to_be_confirmed">Status: To be confirmed</option>
@@ -355,20 +350,20 @@ export function ProgressChecklist({
             value={newOutput}
             onChange={(e) => setNewOutput(e.target.value)}
             placeholder="Expected output / acceptance criteria..."
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="w-full rounded-[2px] border border-[#D1D1CD] bg-white px-3 py-2 text-[13px] text-[#111111] focus:border-[#111111] focus:outline-none"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="rounded-[2px] border border-[#D1D1CD] bg-white px-3 py-1.5 text-xs font-semibold text-[#525252] hover:border-[#111111]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving || !newTitle.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#C83223] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#111111] disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               Save Task
@@ -403,10 +398,10 @@ export function ProgressChecklist({
               type="button"
               onClick={() => setFilter(tab.id)}
               className={cn(
-                "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                "rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors duration-100",
                 filter === tab.id
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+                  ? "bg-[#111111] text-white"
+                  : "border border-[#D1D1CD] bg-[#F4F4F2] text-[#525252] hover:border-[#111111] hover:text-[#111111]"
               )}
             >
               {tab.label}
@@ -416,19 +411,19 @@ export function ProgressChecklist({
       )}
 
       {/* Checklist Rows */}
-      <div className="mt-4 space-y-2.5">
+      <div className="mt-4 space-y-2">
         {project.checklist.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
-            <p className="text-xs font-semibold text-slate-700">
+          <div className="border border-dashed border-[#D1D1CD] bg-[#F4F4F2] p-8 text-center">
+            <p className="text-[14px] font-semibold text-[#111111]">
               No deliverables in this checklist yet
             </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Run Agent 1 Brief Audit to extract deliverables automatically, or
-              click &ldquo;Add Task&rdquo; above.
+            <p className="mt-1 text-[13px] text-[#525252]">
+              Run Brief Audit to extract deliverables automatically, or click
+              &ldquo;Add Task&rdquo; above.
             </p>
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+          <div className="border border-dashed border-[#D1D1CD] bg-[#F4F4F2] p-6 text-center text-[13px] text-[#525252]">
             No tasks match this filter.
           </div>
         ) : (
@@ -440,10 +435,10 @@ export function ProgressChecklist({
               <div
                 key={item.id}
                 className={cn(
-                  "rounded-xl border p-3.5 transition-all",
+                  "border p-4 transition-colors duration-100",
                   item.completed
-                    ? "border-emerald-200/80 bg-emerald-50/35"
-                    : "border-slate-200/90 bg-white hover:border-slate-300"
+                    ? "border-[#D1D1CD] bg-[#F4F4F2]"
+                    : "border-[#D1D1CD] bg-white hover:border-[#111111]"
                 )}
               >
                 {isEditing ? (
@@ -452,27 +447,27 @@ export function ProgressChecklist({
                       type="text"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                      className="w-full rounded-[2px] border border-[#D1D1CD] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
                     />
                     <input
                       type="text"
                       value={editOutput}
                       onChange={(e) => setEditOutput(e.target.value)}
                       placeholder="Expected output..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none"
+                      className="w-full rounded-[2px] border border-[#D1D1CD] bg-white px-3 py-1.5 text-[13px] text-[#525252] focus:border-[#111111] focus:outline-none"
                     />
                     <div className="flex justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                        className="rounded-[2px] border border-[#D1D1CD] px-2.5 py-1 text-xs font-semibold text-[#525252]"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={() => saveEdit(item)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                        className="inline-flex items-center gap-1 rounded-[2px] bg-[#C83223] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#111111]"
                       >
                         <Save className="h-3 w-3" />
                         Save
@@ -481,7 +476,7 @@ export function ProgressChecklist({
                   </div>
                 ) : (
                   <div className="flex items-start gap-3">
-                    {/* Interactive Checkbox */}
+                    {/* Swiss Square Checkbox */}
                     <button
                       type="button"
                       onClick={() => handleToggleCompleted(item)}
@@ -492,10 +487,10 @@ export function ProgressChecklist({
                           : `Mark "${item.title}" complete`
                       }
                       className={cn(
-                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors",
+                        "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-100",
                         item.completed
-                          ? "border-emerald-600 bg-emerald-600 text-white"
-                          : "border-slate-300 bg-white text-transparent hover:border-emerald-500"
+                          ? "border-[#C83223] bg-[#C83223] text-white"
+                          : "border-[#111111] bg-white text-transparent hover:bg-[#ECECE9]"
                       )}
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -505,10 +500,10 @@ export function ProgressChecklist({
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <p
                           className={cn(
-                            "text-xs font-bold leading-snug sm:text-[13px]",
+                            "text-[14px] font-semibold leading-snug",
                             item.completed
-                              ? "text-slate-500 line-through"
-                              : "text-slate-900"
+                              ? "text-[#737370] line-through"
+                              : "text-[#111111]"
                           )}
                         >
                           {item.title}
@@ -517,7 +512,7 @@ export function ProgressChecklist({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
                             className={cn(
-                              "rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
+                              "px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase",
                               origin.className
                             )}
                           >
@@ -529,10 +524,10 @@ export function ProgressChecklist({
                             onClick={() => handleToggleVerification(item)}
                             title="Click to toggle Confirmed vs To be confirmed"
                             className={cn(
-                              "rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors",
+                              "px-2 py-0.5 font-mono text-[10px] font-medium uppercase transition-colors",
                               item.verificationStatus === "confirmed"
-                                ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200/80"
-                                : "bg-amber-100 text-amber-900 hover:bg-amber-200/80"
+                                ? "bg-[#15803D]/10 text-[#15803D]"
+                                : "bg-[#FDECE9] text-[#69120A]"
                             )}
                           >
                             {item.verificationStatus === "confirmed"
@@ -543,7 +538,7 @@ export function ProgressChecklist({
                           <button
                             type="button"
                             onClick={() => startEdit(item)}
-                            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            className="p-1 text-[#525252] hover:text-[#111111]"
                             aria-label={`Edit "${item.title}"`}
                           >
                             <Edit3 className="h-3.5 w-3.5" />
@@ -551,7 +546,7 @@ export function ProgressChecklist({
                           <button
                             type="button"
                             onClick={() => handleDelete(item)}
-                            className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            className="p-1 text-[#525252] hover:text-[#B91C1C]"
                             aria-label={`Delete "${item.title}"`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -559,16 +554,16 @@ export function ProgressChecklist({
                         </div>
                       </div>
 
-                      <p className="mt-1 text-xs text-slate-600">
-                        <strong className="font-medium text-slate-700">
+                      <p className="mt-1 text-[13px] text-[#525252]">
+                        <strong className="font-medium text-[#111111]">
                           Expected Output:
                         </strong>{" "}
                         {item.expectedOutput}
                       </p>
 
                       {item.sourceQuote && (
-                        <p className="mt-1.5 inline-flex items-start gap-1 text-[11px] italic text-slate-500">
-                          <Quote className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
+                        <p className="mt-1.5 inline-flex items-start gap-1 text-[12px] italic text-[#525252]">
+                          <Quote className="mt-0.5 h-3 w-3 shrink-0 text-[#737370]" />
                           <span>&ldquo;{item.sourceQuote}&rdquo;</span>
                         </p>
                       )}

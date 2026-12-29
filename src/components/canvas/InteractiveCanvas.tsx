@@ -420,7 +420,7 @@ export function InteractiveCanvas({
       type="button"
       onClick={() => setShowSendDrawer((v) => !v)}
       disabled={liveDiffs.length === 0}
-      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+      className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#C83223] px-3 py-1 text-[11px] font-semibold text-white transition-colors duration-100 hover:bg-[#E84A38] disabled:cursor-not-allowed disabled:bg-[#292927] disabled:text-[#737370]"
     >
       <Send className="h-3 w-3" />
       Send Frontend Edits ({liveDiffs.length})
@@ -428,7 +428,7 @@ export function InteractiveCanvas({
   ) : null;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden border border-[#111111] bg-white">
       <PageTabs
         pages={pages}
         activePageId={activePage?.id ?? ""}
@@ -460,47 +460,46 @@ export function InteractiveCanvas({
       {!readOnly && showSendDrawer && (
         <form
           onSubmit={handleSendToFreelancer}
-          className="border-b border-emerald-200 bg-emerald-50/70 p-4"
+          className="border-b border-[#111111] bg-[#FDECE9] p-4"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+              <h4 className="font-mono text-xs font-semibold uppercase tracking-[0.05em] text-[#69120A]">
                 Review Before Sending ({liveDiffs.length} Change
                 {liveDiffs.length === 1 ? "" : "s"} Detected)
               </h4>
-              <p className="mt-0.5 text-xs text-emerald-800">
-                Your freelancer will receive your updated Canvas plus an exact
-                Before/After diff list they can add straight to their build
-                checklist.
+              <p className="mt-0.5 text-xs text-[#111111]">
+                Your specialist will receive your updated Canvas plus an exact
+                Before/After diff list they can add straight to their checklist.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowSendDrawer(false)}
-              className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100"
+              className="border border-[#D1D1CD] bg-white p-1 text-[#111111] hover:border-[#111111]"
               aria-label="Close review drawer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="mt-3 max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-emerald-200/80 bg-white p-2.5 text-[11px]">
+          <div className="mt-3 max-h-40 space-y-1.5 overflow-y-auto border border-[#D1D1CD] bg-white p-3 text-[11px]">
             {liveDiffs.map((diff) => (
               <div
                 key={diff.id}
-                className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-1.5 last:border-b-0 last:pb-0"
+                className="flex flex-wrap items-center gap-1.5 border-b border-[#ECECE9] pb-1.5 last:border-b-0 last:pb-0"
               >
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                <span className="bg-[#ECECE9] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
                   {diff.pageTitle}
                 </span>
-                <span className="font-semibold text-slate-800">
+                <span className="font-semibold text-[#111111]">
                   {diff.sectionLabel} · {diff.label}:
                 </span>
-                <span className="line-through text-rose-700">
+                <span className="text-[#525252] line-through">
                   {diff.before}
                 </span>
-                <span className="text-slate-400">→</span>
-                <span className="font-semibold text-emerald-800">
+                <span className="text-[#737370]">→</span>
+                <span className="font-semibold text-[#C83223]">
                   {diff.after}
                 </span>
               </div>
@@ -509,21 +508,21 @@ export function InteractiveCanvas({
 
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-end">
             <div className="flex-1">
-              <label className="block text-[11px] font-semibold text-emerald-900">
-                Optional Note to Freelancer
+              <label className="block text-[11px] font-semibold text-[#111111]">
+                Optional Note to Specialist
               </label>
               <input
                 type="text"
                 value={clientNote}
                 onChange={(e) => setClientNote(e.target.value)}
                 placeholder="e.g., Love the layout overall — please apply these headline and color tweaks!"
-                className="mt-1 w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
+                className="mt-1 w-full rounded-[2px] border border-[#D1D1CD] bg-white px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={isSendingRevision}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[2px] bg-[#C83223] px-4 py-2 text-xs font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:opacity-60"
             >
               {isSendingRevision ? (
                 <>

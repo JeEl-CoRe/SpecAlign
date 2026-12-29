@@ -1,34 +1,14 @@
 import { PROJECT_STATUS_META, type ProjectStatus } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 
-const TONE_CLASSES: Record<
-  (typeof PROJECT_STATUS_META)[ProjectStatus]["tone"],
-  { badge: string; dot: string }
-> = {
-  slate: {
-    badge: "border-slate-200 bg-slate-100 text-slate-700",
-    dot: "bg-slate-500",
-  },
-  amber: {
-    badge: "border-amber-200 bg-amber-50 text-amber-800",
-    dot: "bg-amber-500",
-  },
-  emerald: {
-    badge: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    dot: "bg-emerald-500",
-  },
-  indigo: {
-    badge: "border-indigo-200 bg-indigo-50 text-indigo-800",
-    dot: "bg-indigo-500",
-  },
-  sky: {
-    badge: "border-sky-200 bg-sky-50 text-sky-800",
-    dot: "bg-sky-500",
-  },
-  rose: {
-    badge: "border-rose-200 bg-rose-50 text-rose-800",
-    dot: "bg-rose-500",
-  },
+const SWISS_STATUS_STYLE: Record<ProjectStatus, string> = {
+  submitted: "bg-[#ECECE9] text-[#111111]",
+  awaiting_client_answers: "bg-[#FDECE9] text-[#69120A]",
+  brief_ready: "bg-[#15803D]/10 text-[#15803D]",
+  in_progress: "bg-[#C83223] text-white",
+  prototype_in_review: "bg-[#111111] text-white",
+  revisions_requested: "bg-[#C83223] text-white",
+  completed: "bg-[#15803D] text-white",
 };
 
 export function StatusBadge({
@@ -39,17 +19,15 @@ export function StatusBadge({
   className?: string;
 }) {
   const meta = PROJECT_STATUS_META[status];
-  const styles = TONE_CLASSES[meta.tone];
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
-        styles.badge,
+        "inline-flex items-center px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em] whitespace-nowrap",
+        SWISS_STATUS_STYLE[status],
         className
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", styles.dot)} />
       {meta.label}
     </span>
   );

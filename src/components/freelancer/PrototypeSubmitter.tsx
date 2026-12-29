@@ -3,15 +3,14 @@
 import { useState } from "react";
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
   Code2,
   ExternalLink,
   Globe,
   Layers,
   Loader2,
-  Paintbrush,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import {
   DEMO_PROTOTYPE_PACKS,
@@ -89,7 +88,7 @@ export function PrototypeSubmitter({
       broadcastProjectSync("canvas_updated", updated.id);
       onProjectUpdated(updated);
       setSuccessMsg(
-        `Generated ${payload.pageCount}-page Interactive Canvas (${payload.sectionCount} editable sections) and pushed it live to the Client Portal!`
+        `Generated ${payload.pageCount}-page Interactive Canvas (${payload.sectionCount} editable sections) and pushed it live to the Client Portal.`
       );
     } catch (error) {
       setErrorMsg(
@@ -103,22 +102,32 @@ export function PrototypeSubmitter({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Client Canvas Revisions Diff Panel (Prominent when revisions exist) */}
+      {project.prototypeCanvas &&
+        project.prototypeCanvas.submittedRevisions.length > 0 && (
+          <RevisionDiffPanel
+            key={`revisions-${project.prototypeCanvas.submittedRevisions.length}-${project.updatedAt}`}
+            project={project}
+            canvas={project.prototypeCanvas}
+            onProjectUpdated={onProjectUpdated}
+          />
+        )}
+
       {/* Submitter Form Card */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+      <section className="border-2 border-[#111111] bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D1D1CD] pb-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              <Paintbrush className="h-3.5 w-3.5" />
-              <span>Agent 3 · Prototype-to-Canvas Ingestion</span>
-            </div>
-            <h3 className="mt-1 text-base font-bold text-slate-900">
-              Convert Prototype into Multi-Page Editable Client Canvas
+            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#C83223]">
+              Live Prototype
+            </span>
+            <h3 className="mt-0.5 text-[20px] font-semibold text-[#111111]">
+              Share build for client visual review
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
-              Submit a live staging URL, paste exported HTML, or launch a
-              built-in 4-page demo prototype. Agent 3 extracts all pages so your
-              client can visually edit copy, colors, and sections.
+            <p className="mt-1 text-[13px] text-[#525252]">
+              Submit a live staging URL, paste exported HTML, or load a 4-page
+              demo prototype. All discovered pages become visually editable in
+              the Client Portal.
             </p>
           </div>
 
@@ -126,7 +135,7 @@ export function PrototypeSubmitter({
             href="/client"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#111111] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] transition-colors duration-100 hover:bg-[#ECECE9]"
           >
             Open Client Tab
             <ExternalLink className="h-3.5 w-3.5" />
@@ -146,13 +155,13 @@ export function PrototypeSubmitter({
               {
                 id: "html",
                 label: "Paste Raw HTML",
-                desc: "Direct cheerio parse, offline",
+                desc: "Direct parse, offline ready",
                 icon: Code2,
               },
               {
                 id: "demo",
                 label: "Built-In Demo Prototype",
-                desc: "4-page instant offline preview",
+                desc: "4-page instant preview",
                 icon: Layers,
               },
             ] as const
@@ -168,27 +177,23 @@ export function PrototypeSubmitter({
                   setErrorMsg(null);
                 }}
                 className={cn(
-                  "flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all",
+                  "flex items-start gap-2.5 p-3.5 text-left transition-colors duration-100",
                   active
-                    ? "border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/15"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-2 border-[#111111] bg-[#F4F4F2]"
+                    : "border border-[#D1D1CD] bg-white hover:border-[#111111]"
                 )}
               >
-                <div
+                <Icon
                   className={cn(
-                    "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                    active
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-100 text-slate-600"
+                    "mt-0.5 h-4 w-4 shrink-0",
+                    active ? "text-[#C83223]" : "text-[#525252]"
                   )}
-                >
-                  <Icon className="h-4 w-4" />
-                </div>
+                />
                 <div>
-                  <p className="text-xs font-bold text-slate-900">
+                  <p className="text-[13px] font-semibold text-[#111111]">
                     {opt.label}
                   </p>
-                  <p className="text-[11px] text-slate-500">{opt.desc}</p>
+                  <p className="text-[11px] text-[#525252]">{opt.desc}</p>
                 </div>
               </button>
             );
@@ -200,7 +205,7 @@ export function PrototypeSubmitter({
             <div>
               <label
                 htmlFor="prototype-url"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-[13px] font-semibold text-[#111111]"
               >
                 Public Prototype URL (http:// or https://)
               </label>
@@ -210,12 +215,12 @@ export function PrototypeSubmitter({
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://my-staging-preview.vercel.app"
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="mt-1.5 w-full rounded-[2px] border border-[#D1D1CD] bg-white px-4 py-3 text-[14px] text-[#111111] placeholder:text-[#737370] focus:border-[#111111] focus:outline-none"
               />
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                SSRF-guarded: private IPs, localhost, and non-HTTP protocols are
-                blocked automatically; crawls up to 6 same-origin pages.
+              <p className="mt-1.5 flex items-center gap-1.5 font-mono text-[11px] text-[#525252]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#15803D]" />
+                Private IPs, localhost, and non-HTTP protocols are blocked
+                automatically.
               </p>
             </div>
           )}
@@ -225,14 +230,14 @@ export function PrototypeSubmitter({
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="prototype-html"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-[13px] font-semibold text-[#111111]"
                 >
                   Raw HTML Prototype Markup
                 </label>
                 <button
                   type="button"
                   onClick={() => setRawHtml(SAMPLE_DEMO_PROTOTYPE_HTML)}
-                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                  className="text-xs font-semibold text-[#C83223] hover:underline"
                 >
                   Load sample HTML
                 </button>
@@ -243,7 +248,7 @@ export function PrototypeSubmitter({
                 value={rawHtml}
                 onChange={(e) => setRawHtml(e.target.value)}
                 placeholder="<!DOCTYPE html><html>...</html>"
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="mt-1.5 w-full rounded-[2px] border border-[#D1D1CD] bg-[#F4F4F2] px-3.5 py-2.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
               />
             </div>
           )}
@@ -260,16 +265,16 @@ export function PrototypeSubmitter({
                       type="button"
                       onClick={() => setDemoPreset(pack.id)}
                       className={cn(
-                        "rounded-xl border p-3 text-left transition-all",
+                        "p-3.5 text-left transition-colors duration-100",
                         active
-                          ? "border-indigo-500 bg-indigo-50/60 ring-2 ring-indigo-500/15"
-                          : "border-slate-200 bg-slate-50/50 hover:border-slate-300"
+                          ? "border-2 border-[#111111] bg-[#F4F4F2]"
+                          : "border border-[#D1D1CD] bg-white hover:border-[#111111]"
                       )}
                     >
-                      <p className="text-xs font-bold text-slate-900">
+                      <p className="text-[13px] font-semibold text-[#111111]">
                         {pack.name}
                       </p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                      <p className="mt-1 text-[12px] leading-relaxed text-[#525252]">
                         {pack.description}
                       </p>
                     </button>
@@ -280,29 +285,29 @@ export function PrototypeSubmitter({
           )}
 
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="flex items-start gap-2 border border-[#B91C1C] bg-[#FDECE9] px-3.5 py-2.5 text-xs text-[#69120A]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <div className="flex items-start gap-2 border border-[#15803D] bg-[#15803D]/5 px-3.5 py-2.5 text-xs text-[#111111]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
               <span>{successMsg}</span>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <span className="text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#D1D1CD] pt-4">
+            <span className="font-mono text-[11px] text-[#525252]">
               {project.prototypeCanvas
-                ? `Last generated ${formatRelativeTime(project.prototypeCanvas.generatedAt)} · ${project.prototypeCanvas.currentPages.length} pages`
-                : "No prototype canvas generated yet."}
+                ? `Published ${formatRelativeTime(project.prototypeCanvas.generatedAt)} · ${project.prototypeCanvas.currentPages.length} pages`
+                : "No prototype published yet."}
             </span>
             <button
               type="submit"
               disabled={isGenerating}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-[2px] bg-[#C83223] px-5 py-3 text-[13px] font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:opacity-60"
             >
               {isGenerating ? (
                 <>
@@ -311,10 +316,12 @@ export function PrototypeSubmitter({
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" />
-                  {project.prototypeCanvas
-                    ? "Rebuild Client Canvas"
-                    : "Generate Editable Client Canvas"}
+                  <span>
+                    {project.prototypeCanvas
+                      ? "Publish Updated Canvas to Client"
+                      : "Publish Editable Canvas to Client"}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
@@ -322,31 +329,31 @@ export function PrototypeSubmitter({
         </form>
       </section>
 
-      {/* Client Canvas Revisions Diff Panel */}
-      {project.prototypeCanvas && (
-        <RevisionDiffPanel
-          key={`revisions-${project.prototypeCanvas.submittedRevisions.length}-${project.updatedAt}`}
-          project={project}
-          canvas={project.prototypeCanvas}
-          onProjectUpdated={onProjectUpdated}
-        />
-      )}
+      {/* If canvas exists without revisions yet, show the helpful placeholder */}
+      {project.prototypeCanvas &&
+        project.prototypeCanvas.submittedRevisions.length === 0 && (
+          <RevisionDiffPanel
+            project={project}
+            canvas={project.prototypeCanvas}
+            onProjectUpdated={onProjectUpdated}
+          />
+        )}
 
-      {/* Freelancer Read-Only Live Preview of Generated / Client-Edited Canvas */}
+      {/* Read-Only Live Preview of Client's Edited Canvas */}
       {project.prototypeCanvas && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="text-sm font-bold text-slate-900">
+              <h4 className="text-[16px] font-semibold text-[#111111]">
                 Live Preview of Client&apos;s Edited Canvas
               </h4>
-              <p className="text-xs text-slate-500">
+              <p className="text-[13px] text-[#525252]">
                 Switch tabs below to inspect every page with the client&apos;s
-                latest visual edits applied.
+                latest visual edits.
               </p>
             </div>
-            <span className="rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-semibold text-sky-800">
-              {project.prototypeCanvas.currentPages.length} Pages Extracted
+            <span className="bg-[#ECECE9] px-2.5 py-1 font-mono text-[11px] font-medium uppercase text-[#111111]">
+              {project.prototypeCanvas.currentPages.length} Pages
             </span>
           </div>
 

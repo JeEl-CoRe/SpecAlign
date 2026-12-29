@@ -48,17 +48,13 @@ export function PageTabs({
   rightSlot,
 }: PageTabsProps) {
   return (
-    <div className="border-b border-slate-200 bg-slate-900 text-white">
-      {/* Top Browser Chrome Bar */}
+    <div className="border-b border-[#111111] bg-[#111111] text-white">
+      {/* Top Swiss Utility Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-400/90" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/90" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/90" />
-          </div>
-          <div className="flex min-w-0 items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300">
-            <Globe className="h-3 w-3 shrink-0 text-slate-400" />
+          <span className="h-2.5 w-2.5 shrink-0 bg-[#C83223]" aria-hidden="true" />
+          <div className="flex min-w-0 items-center gap-1.5 bg-[#21211F] px-2.5 py-1 text-[11px] text-[#E2E2DE]">
+            <Globe className="h-3 w-3 shrink-0 text-[#8C8C87]" />
             <span className="max-w-[260px] truncate font-mono sm:max-w-[360px]">
               {sourceUrl}
             </span>
@@ -68,16 +64,15 @@ export function PageTabs({
         <div className="flex flex-wrap items-center gap-2">
           {!readOnly && (
             <>
-              {/* Edit vs Preview Mode Toggle */}
-              <div className="inline-flex items-center rounded-lg bg-slate-800 p-0.5 text-[11px]">
+              <div className="inline-flex items-center border border-[#333330] bg-[#191918] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => onModeChange("edit")}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors",
+                    "inline-flex items-center gap-1 rounded-[2px] px-2.5 py-1 font-semibold transition-colors duration-100",
                     mode === "edit"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-300 hover:text-white"
+                      ? "bg-[#C83223] text-white"
+                      : "text-[#A8A8A3] hover:text-white"
                   )}
                 >
                   <Pencil className="h-3 w-3" />
@@ -87,10 +82,10 @@ export function PageTabs({
                   type="button"
                   onClick={() => onModeChange("preview")}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors",
+                    "inline-flex items-center gap-1 rounded-[2px] px-2.5 py-1 font-semibold transition-colors duration-100",
                     mode === "preview"
-                      ? "bg-emerald-600 text-white"
-                      : "text-slate-300 hover:text-white"
+                      ? "bg-white text-[#111111]"
+                      : "text-[#A8A8A3] hover:text-white"
                   )}
                 >
                   <Eye className="h-3 w-3" />
@@ -103,7 +98,7 @@ export function PageTabs({
                 onClick={onUndo}
                 disabled={!canUndo}
                 title="Undo last visual edit"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-[2px] border border-[#333330] bg-[#191918] px-2.5 py-1 text-[11px] font-medium text-[#F4F4F2] transition-colors duration-100 hover:border-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Undo2 className="h-3 w-3" />
                 Undo
@@ -113,7 +108,7 @@ export function PageTabs({
                 type="button"
                 onClick={onReset}
                 title="Reset all pages back to original prototype"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:bg-slate-700"
+                className="inline-flex items-center gap-1 rounded-[2px] border border-[#333330] bg-[#191918] px-2.5 py-1 text-[11px] font-medium text-[#F4F4F2] transition-colors duration-100 hover:border-white"
               >
                 <RotateCcw className="h-3 w-3" />
                 Reset
@@ -124,10 +119,10 @@ export function PageTabs({
                 onClick={onSave}
                 disabled={isSaving || !hasUnsavedChanges}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition-colors",
+                  "inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1 text-[11px] font-semibold transition-colors duration-100",
                   hasUnsavedChanges
-                    ? "bg-indigo-500 text-white hover:bg-indigo-400"
-                    : "bg-slate-800 text-slate-400"
+                    ? "bg-white text-[#111111] hover:bg-[#ECECE9]"
+                    : "border border-[#333330] bg-[#191918] text-[#8C8C87]"
                 )}
               >
                 {isSaving ? (
@@ -148,8 +143,8 @@ export function PageTabs({
         </div>
       </div>
 
-      {/* Page Switcher Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-t border-slate-800 bg-slate-950/60 px-3 pt-2">
+      {/* Extracted Page Tabs */}
+      <div className="flex items-center gap-1 overflow-x-auto border-t border-[#292927] bg-[#191918] px-3 pt-2">
         {pages.map((page) => {
           const isActive = page.id === activePageId;
           const noteCount = annotationCountByPage[page.id] ?? 0;
@@ -159,25 +154,25 @@ export function PageTabs({
               type="button"
               onClick={() => onSelectPage(page.id)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-t-lg px-3.5 py-2 text-xs font-semibold transition-colors",
+                "inline-flex shrink-0 items-center gap-2 px-3.5 py-2 text-xs font-semibold transition-colors duration-100",
                 isActive
-                  ? "bg-white text-slate-900"
-                  : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
+                  ? "bg-white text-[#111111]"
+                  : "text-[#A8A8A3] hover:bg-[#292927] hover:text-white"
               )}
             >
               <span>{page.title}</span>
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 font-mono text-[10px]",
+                  "px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
                   isActive
-                    ? "bg-slate-100 text-slate-600"
-                    : "bg-slate-800 text-slate-400"
+                    ? "bg-[#ECECE9] text-[#111111]"
+                    : "bg-[#292927] text-[#A8A8A3]"
                 )}
               >
                 {page.sections.filter((s) => s.visible).length}
               </span>
               {noteCount > 0 && (
-                <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="bg-[#C83223] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
                   {noteCount}
                 </span>
               )}

@@ -1,39 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  MessageSquareMore,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import type { ClarificationQuestion, Project } from "@/lib/schema";
 import { broadcastProjectSync } from "@/lib/client-sync";
-import { cn, formatRelativeTime } from "@/lib/utils";
+import { formatRelativeTime } from "@/lib/utils";
 
 interface ClientQAPanelProps {
   project: Project;
   onProjectUpdated: (project: Project, summary?: string) => void;
 }
 
-const PRIORITY_STYLES: Record<
-  ClarificationQuestion["priority"],
-  { badge: string; border: string }
-> = {
-  high: {
-    badge: "border-rose-200 bg-rose-50 text-rose-800",
-    border: "border-rose-200/80",
-  },
-  medium: {
-    badge: "border-amber-200 bg-amber-50 text-amber-900",
-    border: "border-amber-200/80",
-  },
-  low: {
-    badge: "border-slate-200 bg-slate-100 text-slate-700",
-    border: "border-slate-200",
-  },
+const PRIORITY_LABEL: Record<ClarificationQuestion["priority"], string> = {
+  high: "High Priority",
+  medium: "Medium Priority",
+  low: "Low Priority",
 };
 
 export function ClientQAPanel({
@@ -48,32 +29,26 @@ export function ClientQAPanel({
   );
 
   const openQuestions = project.clarificationQuestions.filter((q) => !q.answer);
-  const answeredQuestions = project.clarificationQuestions.filter(
-    (q) => Boolean(q.answer)
+  const answeredQuestions = project.clarificationQuestions.filter((q) =>
+    Boolean(q.answer)
   );
 
   const filledCount = openQuestions.filter(
     (q) => (draftAnswers[q.id] ?? "").trim().length > 0
   ).length;
 
-  const handleSubmitAnswers = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setLastUpdateSummary(null);
-
-    const payloadAnswers = openQuestions
-      .map((q) => ({
-        questionId: q.id,
-        answer: (draftAnswers[q.id] ?? "").trim(),
-      }))
-      .filter((entry) => entry.answer.length > 0);
-
+  const submitAnswers = async (
+    payloadAnswers: Array<{ questionId: string; answer: string }>
+  ) => {
     if (payloadAnswers.length === 0) {
-      setErrorMessage("Please answer at least one open question before submitting.");
+      setErrorMessage("Please enter an answer before saving.");
       return;
     }
 
+    setErrorMessage(null);
+    setLastUpdateSummary(null);
     setIsSubmitting(true);
+
     try {
       const res = await fetch("/api/clarify", {
         method: "POST",
@@ -93,7 +68,7 @@ export function ClientQAPanel({
       const summary =
         typeof payload.summary === "string"
           ? payload.summary
-          : "Your answers were reconciled into the Project Brief.";
+          : "Your answers were applied to the Project Brief.";
 
       broadcastProjectSync("answers_submitted", updated.id);
       setDraftAnswers((prev) => {
@@ -116,148 +91,148 @@ export function ClientQAPanel({
     }
   };
 
+  const handleSubmitAll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payloadAnswers = openQuestions
+      .map((q) => ({
+        questionId: q.id,
+        answer: (draftAnswers[q.id] ?? "").trim(),
+      }))
+      .filter((entry) => entry.answer.length > 0);
+    await submitAnswers(payloadAnswers);
+  };
+
   if (project.clarificationQuestions.length === 0) {
     return (
-      <section className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-5">
-        <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
-          <MessageSquareMore className="h-4 w-4 text-amber-600" />
-          <span>Clarifying Questions (Agent 2)</span>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between border-b border-[#111111] pb-2">
+          <h2 className="text-[24px] font-semibold leading-[30px] tracking-[-0.015em] text-[#111111]">
+            Open Questions
+          </h2>
+          <span className="bg-[#ECECE9] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-[#111111]">
+            0 Open
+          </span>
         </div>
-        <p className="mt-1.5 text-xs leading-relaxed text-amber-900/90">
+        <div className="border border-[#D1D1CD] bg-white p-6 text-[14px] leading-[21px] text-[#525252]">
           {project.briefAnalysis
-            ? "No open clarifying questions — your request is already clear and confirmed!"
-            : "Once the freelancer runs Agent 1 Brief Audit on your request, any missing decisions, vague wording, or contradictions will appear here for you to confirm inline."}
-        </p>
+            ? "No open clarifying questions — every requirement is confirmed."
+            : "Once your specialist audits your request, any missing decisions, vague terms, or conflicts will appear right here for you to confirm."}
+        </div>
       </section>
     );
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <MessageSquareMore className="h-4 w-4 text-amber-600" />
-            <h3 className="text-base font-bold text-slate-900">
-              AI Clarifying Questions
-            </h3>
-            {openQuestions.length > 0 ? (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                {openQuestions.length} awaiting your answer
-              </span>
-            ) : (
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                All answered
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-xs text-slate-600">
-            Answer any or all questions below. Agent 2 immediately promotes your
-            answers into confirmed brief fields and updates your freelancer&apos;s
-            checklist.
-          </p>
-        </div>
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111111] pb-2.5">
+        <h2 className="text-[24px] font-semibold leading-[30px] tracking-[-0.015em] text-[#111111]">
+          Open Questions
+        </h2>
+        {openQuestions.length > 0 ? (
+          <span className="bg-[#C83223] px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-white">
+            {openQuestions.length} awaiting your reply
+          </span>
+        ) : (
+          <span className="bg-[#15803D] px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-white">
+            All Confirmed
+          </span>
+        )}
       </div>
 
       {lastUpdateSummary && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+        <div className="flex items-start gap-2.5 border border-[#15803D] bg-white p-4 text-[13px] text-[#111111]">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
           <div>
-            <p className="font-semibold">
-              Brief &amp; Freelancer Checklist Updated!
+            <p className="font-semibold text-[#15803D]">
+              Brief &amp; Checklist Updated
             </p>
-            <p className="mt-0.5 leading-relaxed text-emerald-800">
-              {lastUpdateSummary}
-            </p>
+            <p className="mt-0.5 text-[#525252]">{lastUpdateSummary}</p>
           </div>
         </div>
       )}
 
       {errorMessage && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+        <div className="flex items-start gap-2.5 border border-[#B91C1C] bg-[#FDECE9] p-4 text-[13px] text-[#69120A]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* Open Questions Form */}
       {openQuestions.length > 0 && (
-        <form onSubmit={handleSubmitAnswers} className="mt-4 space-y-3.5">
+        <form onSubmit={handleSubmitAll} className="flex flex-col gap-4">
           {openQuestions.map((q, idx) => {
-            const style = PRIORITY_STYLES[q.priority];
+            const val = draftAnswers[q.id] ?? "";
             return (
-              <div
+              <article
                 key={q.id}
-                className={cn(
-                  "rounded-xl border bg-slate-50/60 p-4 transition-colors focus-within:border-indigo-400 focus-within:bg-white",
-                  style.border
-                )}
+                className="flex flex-col gap-3 border border-[#D1D1CD] bg-white p-6"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold text-slate-400">
-                      Q{idx + 1}
-                    </span>
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase",
-                        style.badge
-                      )}
-                    >
-                      {q.priority} priority
-                    </span>
-                    {q.targetBriefField && (
-                      <span className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
-                        {q.targetBriefField}
-                      </span>
-                    )}
-                  </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#C83223]">
+                    Q{idx + 1}
+                    {q.targetBriefField ? ` · ${q.targetBriefField}` : ""}
+                  </span>
+                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-[#525252]">
+                    {PRIORITY_LABEL[q.priority]}
+                  </span>
                 </div>
 
-                <label
-                  htmlFor={`qa-${q.id}`}
-                  className="mt-2 block text-sm font-semibold text-slate-900"
-                >
-                  {q.question}
-                </label>
-                <p className="mt-1 text-xs text-slate-500">{q.reason}</p>
+                <div>
+                  <h3 className="text-[15px] font-semibold leading-5 text-[#111111]">
+                    {q.question}
+                  </h3>
+                  <p className="mt-1 text-[13px] text-[#525252]">{q.reason}</p>
+                </div>
 
-                <textarea
-                  id={`qa-${q.id}`}
-                  rows={2}
-                  value={draftAnswers[q.id] ?? ""}
-                  onChange={(e) =>
-                    setDraftAnswers((prev) => ({
-                      ...prev,
-                      [q.id]: e.target.value,
-                    }))
-                  }
-                  placeholder="Type your concrete answer here..."
-                  className="mt-2.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                />
-              </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    id={`qa-${q.id}`}
+                    type="text"
+                    value={val}
+                    onChange={(e) =>
+                      setDraftAnswers((prev) => ({
+                        ...prev,
+                        [q.id]: e.target.value,
+                      }))
+                    }
+                    placeholder="Type your concrete answer here..."
+                    className="flex-1 rounded-[2px] border border-[#D1D1CD] bg-white px-4 py-2.5 text-[14px] text-[#111111] placeholder:text-[#737370] focus:border-[#111111] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={isSubmitting || !val.trim()}
+                    onClick={() =>
+                      void submitAnswers([
+                        { questionId: q.id, answer: val.trim() },
+                      ])
+                    }
+                    className="rounded-[2px] border border-[#111111] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111111] transition-colors duration-100 hover:bg-[#ECECE9] disabled:cursor-not-allowed disabled:border-[#D1D1CD] disabled:text-[#737370]"
+                  >
+                    Save
+                  </button>
+                </div>
+              </article>
             );
           })}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <span className="text-xs text-slate-500">
-              {filledCount} of {openQuestions.length} open question
-              {openQuestions.length === 1 ? "" : "s"} filled
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#D1D1CD] pt-4">
+            <span className="font-mono text-[12px] text-[#525252] tabular-nums">
+              {filledCount} / {openQuestions.length} filled
             </span>
             <button
               type="submit"
               disabled={isSubmitting || filledCount === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[2px] bg-[#C83223] px-5 py-3 text-[14px] font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:cursor-not-allowed disabled:bg-[#E2E2DE] disabled:text-[#737370]"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Updating Brief &amp; Checklist...
+                  <span>Updating Brief...</span>
                 </>
               ) : (
                 <>
-                  <Send className="h-3.5 w-3.5" />
-                  Submit Answers &amp; Update Brief
+                  <span>Submit Answers &amp; Update Brief</span>
+                  <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
@@ -265,36 +240,30 @@ export function ClientQAPanel({
         </form>
       )}
 
-      {/* Answered History */}
+      {/* Answered Questions History */}
       {answeredQuestions.length > 0 && (
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Confirmed Answers ({answeredQuestions.length})</span>
-          </div>
-          <div className="mt-2.5 space-y-2">
-            {answeredQuestions.map((q) => (
-              <div
-                key={q.id}
-                className="rounded-xl border border-emerald-200/70 bg-emerald-50/40 p-3 text-xs"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-slate-800">{q.question}</p>
-                  {q.answeredAt && (
-                    <span className="shrink-0 text-[10px] text-slate-500">
-                      {formatRelativeTime(q.answeredAt)}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-emerald-950 ring-1 ring-emerald-200/60">
-                  <strong className="font-semibold text-emerald-800">
-                    Your answer:
-                  </strong>{" "}
-                  {q.answer}
-                </p>
+        <div className="mt-2 flex flex-col gap-3 border-t border-[#D1D1CD] pt-4">
+          <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#15803D]">
+            Confirmed Answers ({answeredQuestions.length})
+          </span>
+          {answeredQuestions.map((q) => (
+            <div
+              key={q.id}
+              className="border border-[#D1D1CD] bg-[#F4F4F2] p-4 text-[13px]"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold text-[#111111]">{q.question}</p>
+                {q.answeredAt && (
+                  <span className="shrink-0 font-mono text-[11px] text-[#525252]">
+                    {formatRelativeTime(q.answeredAt)}
+                  </span>
+                )}
               </div>
-            ))}
-          </div>
+              <p className="mt-2 border-l-2 border-[#15803D] pl-3 text-[#111111]">
+                {q.answer}
+              </p>
+            </div>
+          ))}
         </div>
       )}
     </section>

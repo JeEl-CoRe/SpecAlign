@@ -3,20 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
-  CheckSquare,
-  Clock,
-  History,
-  Image as ImageIcon,
-  Inbox,
+  HelpCircle,
   Loader2,
-  Paintbrush,
-  PanelLeftClose,
-  PanelLeftOpen,
   RefreshCw,
   Search,
   Sparkles,
-  UserCheck,
   X,
 } from "lucide-react";
 import { FREELANCERS, getFreelancerById } from "@/lib/freelancers";
@@ -29,7 +22,6 @@ import {
 } from "@/lib/client-sync";
 import { PortalNavbar } from "@/components/shared/PortalNavbar";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { FreelancerAvatar } from "@/components/shared/FreelancerAvatar";
 import { SourcePane } from "@/components/freelancer/SourcePane";
 import { AuditPanel } from "@/components/freelancer/AuditPanel";
 import { EditableBrief } from "@/components/freelancer/EditableBrief";
@@ -37,6 +29,7 @@ import { ProgressChecklist } from "@/components/freelancer/ProgressChecklist";
 import { PrototypeSubmitter } from "@/components/freelancer/PrototypeSubmitter";
 import { cn, formatRelativeTime } from "@/lib/utils";
 
+type TopView = "inbox" | "workspace";
 type StudioTab = "studio" | "checklist" | "prototype" | "timeline";
 type RightPaneView = "both" | "audit" | "brief";
 
@@ -45,6 +38,7 @@ export function FreelancerPortalView({
 }: {
   initialProjects: Project[];
 }) {
+  const [topView, setTopView] = useState<TopView>("inbox");
   const [selectedFreelancerId, setSelectedFreelancerId] =
     useState<string>("all");
   const [projects, setProjects] = useState<Project[]>(initialProjects);
@@ -53,7 +47,6 @@ export function FreelancerPortalView({
   );
   const [studioTab, setStudioTab] = useState<StudioTab>("studio");
   const [rightPaneView, setRightPaneView] = useState<RightPaneView>("both");
-  const [inboxCollapsed, setInboxCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [lastSyncLabel, setLastSyncLabel] = useState<string | null>(
     "Live Sync Ready"
@@ -107,9 +100,11 @@ export function FreelancerPortalView({
 
     const unsubscribe = subscribeProjectSync((msg) => {
       if (msg.type === "project_created") {
-        void fetchProjects("New client request received!", msg.projectId);
+        void fetchProjects("New client brief received", msg.projectId);
       } else if (msg.type === "answers_submitted") {
-        void fetchProjects("Client answered clarifying Q&A!", msg.projectId);
+        void fetchProjects("Client answered clarifying Q&A", msg.projectId);
+      } else if (msg.type === "canvas_updated") {
+        void fetchProjects("Client updated Prototype Canvas", msg.projectId);
       } else {
         void fetchProjects("Synced live update", msg.projectId);
       }
@@ -160,11 +155,6 @@ export function FreelancerPortalView({
     return visibleProjects[0] ?? null;
   }, [visibleProjects, selectedProjectId]);
 
-  const activeFreelancerProfile =
-    selectedFreelancerId === "all"
-      ? null
-      : getFreelancerById(selectedFreelancerId) ?? null;
-
   const replaceProjectInState = useCallback((updated: Project) => {
     setProjects((prev) => {
       const next = prev.map((p) => (p.id === updated.id ? updated : p));
@@ -173,7 +163,7 @@ export function FreelancerPortalView({
     });
   }, []);
 
-  const handleRunAudit = async (project: Project) => {
+  const handleRunAudit = async (project: Project, openWorkspace = true) => {
     setIsAnalyzing(true);
     setAnalyzeError(null);
     setFocusedSpan(null);
@@ -193,8 +183,11 @@ export function FreelancerPortalView({
       const updated = payload.project as Project;
       replaceProjectInState(updated);
       broadcastProjectSync("brief_analyzed", updated.id);
-      setStudioTab("studio");
-      setLastSyncLabel("Agent 1 Brief Audit synced");
+      if (openWorkspace) {
+        setTopView("workspace");
+        setStudioTab("studio");
+      }
+      setLastSyncLabel("Brief Audit synced");
     } catch (error) {
       setAnalyzeError(
         error instanceof Error
@@ -206,36 +199,47 @@ export function FreelancerPortalView({
     }
   };
 
+  const activeChecklistStats = useMemo(() => {
+    if (!activeProject || activeProject.checklist.length === 0) {
+      return { completed: 0, total: 0, percent: 0 };
+    }
+    const total = activeProject.checklist.length;
+    const completed = activeProject.checklist.filter((i) => i.completed).length;
+    return { completed, total, percent: Math.round((completed / total) * 100) };
+  }, [activeProject]);
+
+  const openRevisionsCount =
+    activeProject?.prototypeCanvas?.submittedRevisions.filter(
+      (r) => !r.appliedByFreelancer
+    ).length ?? 0;
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <PortalNavbar activePortal="freelancer" lastSyncLabel={lastSyncLabel} />
-
-      <main className="mx-auto max-w-[1440px] px-4 pb-16 pt-7 sm:px-6 lg:px-8">
-        {/* Top Header & Freelancer Profile Switcher */}
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>Freelancer Review Studio</span>
-            </div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-              Freelancer Portal
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Audit incoming requests with Agent 1, inspect verbatim quote
-              highlights, and export grounded briefs without hallucinations.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label
-              htmlFor="freelancer-switcher"
-              className="text-xs font-semibold text-slate-600"
-            >
-              Viewing as:
-            </label>
+    <div className="min-h-screen bg-[#D6D6D2] text-[#111111]">
+      <PortalNavbar
+        activePortal="freelancer"
+        lastSyncLabel={lastSyncLabel}
+        navItems={[
+          {
+            id: "inbox",
+            label: "Incoming Briefs",
+            count: visibleProjects.length,
+            active: topView === "inbox",
+            onClick: () => setTopView("inbox"),
+          },
+          {
+            id: "workspace",
+            label: "Active Workspace",
+            badge:
+              openRevisionsCount > 0 ? `${openRevisionsCount} Diff` : undefined,
+            active: topView === "workspace",
+            onClick: () => setTopView("workspace"),
+          },
+        ]}
+        rightExtra={
+          <div className="flex items-center gap-2">
             <select
               id="freelancer-switcher"
+              aria-label="Filter by freelancer profile"
               value={selectedFreelancerId}
               onChange={(e) => {
                 setSelectedFreelancerId(e.target.value);
@@ -243,360 +247,455 @@ export function FreelancerPortalView({
                 setFocusedSpan(null);
                 setAnalyzeError(null);
               }}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+              className="rounded-[2px] border border-[#D1D1CD] bg-[#ECECE9] px-3 py-1.5 font-mono text-[12px] font-medium text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
             >
               <option value="all">
-                All Freelancers ({projects.length} incoming)
+                All Specialists ({projects.length})
               </option>
               {FREELANCERS.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.name} — {f.role} ({countsByFreelancer[f.id] ?? 0})
+                  {f.name} ({countsByFreelancer[f.id] ?? 0})
                 </option>
               ))}
             </select>
 
             <button
               type="button"
-              onClick={() => setInboxCollapsed((v) => !v)}
-              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 lg:inline-flex"
-            >
-              {inboxCollapsed ? (
-                <>
-                  <PanelLeftOpen className="h-3.5 w-3.5" />
-                  Show Inbox ({visibleProjects.length})
-                </>
-              ) : (
-                <>
-                  <PanelLeftClose className="h-3.5 w-3.5" />
-                  Focus Studio
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void fetchProjects("Refreshed inbox")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+              onClick={() => void fetchProjects("Refreshed")}
+              aria-label="Refresh projects"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[2px] border border-[#D1D1CD] bg-white text-[#111111] transition-colors duration-100 hover:border-[#111111]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
             </button>
           </div>
-        </div>
+        }
+      />
 
-        {/* Selected freelancer mini banner */}
-        {activeFreelancerProfile && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 px-5 py-3.5">
-            <div className="flex items-center gap-3">
-              <FreelancerAvatar
-                initials={activeFreelancerProfile.avatarInitials}
-                accentColor={activeFreelancerProfile.accentColor}
-              />
-              <div>
-                <p className="text-sm font-bold text-slate-900">
-                  {activeFreelancerProfile.name}
-                </p>
-                <p className="text-xs text-slate-600">
-                  {activeFreelancerProfile.role} ·{" "}
-                  {activeFreelancerProfile.hourlyBand} ·{" "}
-                  {activeFreelancerProfile.availability}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {activeFreelancerProfile.skills.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-md border border-emerald-200/70 bg-white px-2 py-0.5 text-[11px] font-medium text-emerald-900"
-                >
-                  {skill}
+      <main className="mx-auto flex max-w-7xl flex-col gap-8 px-6 pb-16 pt-8 sm:px-8">
+        {/* VIEW 1: INCOMING BRIEFS (Matches Stitch FreelancerInbox) */}
+        {topView === "inbox" ? (
+          <>
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div className="flex flex-col gap-1.5">
+                <span className="self-start bg-[#ECECE9] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-[#111111]">
+                  Freelancer Portal
                 </span>
-              ))}
+                <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#111111] lg:text-[36px] lg:leading-[42px]">
+                  Incoming client briefs
+                </h1>
+              </div>
+              <p className="text-[14px] text-[#525252]">
+                Review confirmed facts and missing scope before you start
+                building.
+              </p>
             </div>
-          </div>
-        )}
 
-        {/* Main Split Workspace */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
-          {/* Left Incoming Inbox */}
-          {!inboxCollapsed && (
-            <aside className="space-y-3 lg:col-span-3">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Inbox className="h-4 w-4 text-emerald-600" />
-                    <h2 className="text-sm font-bold text-slate-900">
-                      Incoming Projects
-                    </h2>
-                  </div>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                    {visibleProjects.length}
-                  </span>
-                </div>
-
-                <div className="relative mt-3">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+              {/* Left 4 cols: Search + Incoming Requests List */}
+              <aside
+                aria-label="Incoming requests"
+                className="flex flex-col gap-3 lg:col-span-4"
+              >
+                <div className="relative flex items-center">
+                  <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#525252]" />
                   <input
-                    type="text"
+                    type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Filter client or project..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8.5 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                    className="w-full rounded-[2px] border border-[#D1D1CD] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#111111] placeholder:text-[#737370] focus:border-[#111111] focus:outline-none"
                   />
                 </div>
 
-                <div className="mt-3 space-y-2">
-                  {visibleProjects.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-                      <p className="text-xs font-semibold text-slate-700">
-                        No projects in this inbox yet
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-500">
-                        Submit a request from the Client Portal to see it appear
-                        here live.
-                      </p>
-                    </div>
-                  ) : (
-                    visibleProjects.map((project) => {
-                      const assigned = getFreelancerById(project.freelancerId);
-                      const isSelected = activeProject?.id === project.id;
-                      const isFresh = freshProjectId === project.id;
-                      return (
-                        <button
-                          key={project.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedProjectId(project.id);
-                            setFocusedSpan(null);
-                            setAnalyzeError(null);
-                            if (isFresh) setFreshProjectId(null);
-                          }}
-                          className={cn(
-                            "w-full rounded-xl border p-3 text-left transition-all",
-                            isSelected
-                              ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/15"
-                              : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="line-clamp-1 text-xs font-bold text-slate-900 sm:text-sm">
-                              {project.projectName}
-                            </h3>
-                            {isFresh && (
-                              <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                                NEW
+                {visibleProjects.length === 0 ? (
+                  <div className="border border-dashed border-[#D1D1CD] bg-white p-6 text-center text-[13px] text-[#525252]">
+                    No incoming briefs yet. Submit one from the Client Portal to
+                    see it appear live.
+                  </div>
+                ) : (
+                  visibleProjects.map((project) => {
+                    const isSelected = activeProject?.id === project.id;
+                    const isFresh = freshProjectId === project.id;
+                    const openQ = project.clarificationQuestions.filter(
+                      (q) => !q.answer
+                    ).length;
+                    const assigned = getFreelancerById(project.freelancerId);
+
+                    return (
+                      <button
+                        key={project.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedProjectId(project.id);
+                          setFocusedSpan(null);
+                          setAnalyzeError(null);
+                          if (isFresh) setFreshProjectId(null);
+                        }}
+                        className={cn(
+                          "flex flex-col gap-2 bg-white p-5 text-left transition-colors duration-100",
+                          isSelected
+                            ? "border-2 border-[#111111]"
+                            : "border border-[#D1D1CD] hover:border-[#111111]"
+                        )}
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            {isFresh ? (
+                              <span className="bg-[#C83223] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-white">
+                                New
                               </span>
+                            ) : openQ > 0 ? (
+                              <span className="bg-[#FDECE9] px-2 py-0.5 font-mono text-[11px] font-medium uppercase text-[#C83223]">
+                                {openQ} Open Q&amp;A
+                              </span>
+                            ) : (
+                              <StatusBadge status={project.status} />
                             )}
                           </div>
+                          <span className="font-mono text-[11px] tabular-nums text-[#525252]">
+                            {formatRelativeTime(project.updatedAt)}
+                          </span>
+                        </div>
 
-                          <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
-                            {project.clientName}
-                          </p>
+                        <h2 className="text-[18px] font-semibold leading-6 text-[#111111]">
+                          {project.projectName}
+                        </h2>
+                        <p className="text-[13px] text-[#525252]">
+                          {project.clientName}
+                          {selectedFreelancerId === "all" && assigned
+                            ? ` · ${assigned.name}`
+                            : ""}
+                        </p>
+                      </button>
+                    );
+                  })
+                )}
+              </aside>
 
-                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                            <StatusBadge status={project.status} />
-                            <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                              {project.referenceImages.length > 0 && (
-                                <span className="inline-flex items-center gap-0.5 font-medium text-indigo-700">
-                                  <ImageIcon className="h-3 w-3" />
-                                  {project.referenceImages.length}
-                                </span>
-                              )}
-                              <span className="inline-flex items-center gap-0.5">
-                                <Clock className="h-3 w-3" />
-                                {formatRelativeTime(project.updatedAt)}
-                              </span>
-                            </div>
-                          </div>
-
-                          {selectedFreelancerId === "all" && assigned && (
-                            <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-500">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                              <span>{assigned.name}</span>
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </aside>
-          )}
-
-          {/* Right Project Workspace */}
-          <section
-            className={cn(inboxCollapsed ? "lg:col-span-12" : "lg:col-span-9")}
-          >
-            {activeProject ? (
-              <div className="space-y-5">
-                {/* Project Header Card */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <h2 className="text-xl font-bold tracking-tight text-slate-950">
+              {/* Right 8 cols: Brief Audit Detail Card */}
+              <section
+                aria-label="Selected brief audit"
+                className="flex flex-col gap-6 border border-[#D1D1CD] bg-white p-6 sm:p-8 lg:col-span-8"
+              >
+                {activeProject ? (
+                  <>
+                    <div className="flex flex-col justify-between gap-4 border-b border-[#D1D1CD] pb-5 sm:flex-row sm:items-center">
+                      <div>
+                        <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252]">
+                          From {activeProject.clientName}
+                        </span>
+                        <h2 className="mt-1 text-[24px] font-semibold leading-[30px] text-[#111111]">
                           {activeProject.projectName}
                         </h2>
-                        <StatusBadge status={activeProject.status} />
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Client:{" "}
-                        <strong className="font-semibold text-slate-800">
-                          {activeProject.clientName}
-                        </strong>{" "}
-                        · Received {formatRelativeTime(activeProject.createdAt)}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!activeProject.briefAnalysis && (
+                          <button
+                            type="button"
+                            disabled={isAnalyzing}
+                            onClick={() => void handleRunAudit(activeProject)}
+                            className="inline-flex items-center gap-2 rounded-[2px] bg-[#C83223] px-5 py-3 text-[14px] font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:opacity-60"
+                          >
+                            {isAnalyzing ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span>Auditing...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="h-4 w-4" />
+                                <span>Run Brief Audit</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setTopView("workspace")}
+                          className={cn(
+                            "inline-flex items-center gap-2 rounded-[2px] px-5 py-3 text-[14px] font-semibold transition-colors duration-100",
+                            activeProject.briefAnalysis
+                              ? "bg-[#C83223] text-white hover:bg-[#111111]"
+                              : "border border-[#111111] bg-white text-[#111111] hover:bg-[#ECECE9]"
+                          )}
+                        >
+                          <span>Open Workspace</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {analyzeError && (
+                      <div className="flex items-center gap-2 border border-[#B91C1C] bg-[#FDECE9] px-4 py-3 text-xs text-[#69120A]">
+                        <AlertCircle className="h-4 w-4 shrink-0 text-[#B91C1C]" />
+                        <span>{analyzeError}</span>
+                      </div>
+                    )}
+
+                    {/* Confirmed vs Needs Confirmation Grid */}
+                    {activeProject.briefAnalysis ? (
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div className="flex flex-col gap-2.5">
+                          <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#15803D]">
+                            Confirmed Scope (
+                            {
+                              activeProject.briefAnalysis.requirements.filter(
+                                (r) => r.status === "confirmed"
+                              ).length
+                            }
+                            )
+                          </span>
+                          <ul className="flex flex-col gap-2">
+                            {activeProject.briefAnalysis.requirements
+                              .filter((r) => r.status === "confirmed")
+                              .slice(0, 5)
+                              .map((r) => (
+                                <li
+                                  key={r.id}
+                                  className="flex items-start gap-2 text-[14px] leading-[21px] text-[#111111]"
+                                >
+                                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+                                  <span>{r.text}</span>
+                                </li>
+                              ))}
+                            {activeProject.briefAnalysis.requirements.filter(
+                              (r) => r.status === "confirmed"
+                            ).length === 0 && (
+                              <li className="text-[13px] text-[#525252]">
+                                No fully confirmed items yet — check unclear
+                                items in Workspace.
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+
+                        <div className="flex flex-col gap-2.5">
+                          <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#C83223]">
+                            Needs Confirmation (
+                            {
+                              activeProject.briefAnalysis.requirements.filter(
+                                (r) => r.status !== "confirmed"
+                              ).length
+                            }
+                            )
+                          </span>
+                          <ul className="flex flex-col gap-2">
+                            {activeProject.briefAnalysis.requirements
+                              .filter((r) => r.status !== "confirmed")
+                              .slice(0, 5)
+                              .map((r) => (
+                                <li
+                                  key={r.id}
+                                  className="flex items-start gap-2 text-[14px] leading-[21px] text-[#111111]"
+                                >
+                                  <HelpCircle className="mt-1 h-4 w-4 shrink-0 text-[#C83223]" />
+                                  <span>{r.text}</span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="border border-[#D1D1CD] bg-[#F4F4F2] p-5 text-[14px] text-[#525252]">
+                        Click <strong className="text-[#111111]">Run Brief Audit</strong>{" "}
+                        above to separate confirmed scope from vague wording,
+                        contradictions, and missing decisions automatically.
+                      </div>
+                    )}
+
+                    {/* Verbatim Client Message */}
+                    <div className="flex flex-col gap-2 border border-[#D1D1CD] bg-[#F4F4F2] p-5">
+                      <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252]">
+                        Original Client Message
+                      </span>
+                      <p className="whitespace-pre-wrap text-[14px] leading-[21px] text-[#111111]">
+                        {activeProject.rawRequest}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        disabled={isAnalyzing}
-                        onClick={() => void handleRunAudit(activeProject)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {isAnalyzing ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Auditing Request...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-4 w-4" />
-                            {activeProject.briefAnalysis
-                              ? "Re-run Agent 1 Audit"
-                              : "Run Agent 1 Brief Audit"}
-                          </>
-                        )}
-                      </button>
-
-                      {(() => {
-                        const assigned = getFreelancerById(
-                          activeProject.freelancerId
-                        );
-                        if (!assigned) return null;
-                        return (
-                          <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 sm:flex">
-                            <FreelancerAvatar
-                              initials={assigned.avatarInitials}
-                              accentColor={assigned.accentColor}
-                              size="sm"
-                            />
-                            <div className="text-xs">
-                              <p className="font-semibold text-slate-900">
-                                {assigned.name}
+                    {activeProject.referenceImages.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252]">
+                          Reference Images (
+                          {activeProject.referenceImages.length})
+                        </span>
+                        <div className="grid grid-cols-3 gap-3">
+                          {activeProject.referenceImages.map((img) => (
+                            <button
+                              key={img.id}
+                              type="button"
+                              onClick={() => setLightboxImage(img)}
+                              className="border border-[#D1D1CD] bg-[#F4F4F2] text-left hover:border-[#111111]"
+                            >
+                              <div className="aspect-[16/10] overflow-hidden">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={img.dataUrl}
+                                  alt={img.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                              <p className="truncate px-2 py-1 font-mono text-[10px] text-[#111111]">
+                                {img.name}
                               </p>
-                              <p className="text-[10px] text-slate-500">
-                                {assigned.role}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })()}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="py-12 text-center text-[14px] text-[#525252]">
+                    Select a brief on the left to inspect it.
+                  </p>
+                )}
+              </section>
+            </div>
+          </>
+        ) : (
+          /* VIEW 2: ACTIVE WORKSPACE (Matches Stitch FreelancerWorkspace) */
+          <>
+            {activeProject ? (
+              <>
+                {/* Active Project Header + Progress Meter */}
+                <section className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <StatusBadge status={activeProject.status} />
+                      <span className="font-mono text-[12px] text-[#525252]">
+                        Client: {activeProject.clientName} ·{" "}
+                        {getFreelancerById(activeProject.freelancerId)?.name ??
+                          activeProject.freelancerId}
+                      </span>
                     </div>
+                    <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#111111] lg:text-[36px] lg:leading-[42px]">
+                      {activeProject.projectName}
+                    </h1>
                   </div>
 
-                  {analyzeError && (
-                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
-                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                      <span>{analyzeError}</span>
-                    </div>
-                  )}
-
-                  {(() => {
-                    const latestQaUpdate = [...activeProject.revisionLog]
-                      .reverse()
-                      .find((evt) => evt.actor === "agent_2");
-                    if (!latestQaUpdate) return null;
-                    return (
-                      <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950">
-                        <div className="flex items-start gap-2">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                          <div>
-                            <strong className="font-semibold">
-                              Latest Client Q&amp;A Update:
-                            </strong>{" "}
-                            {latestQaUpdate.summary}
-                          </div>
-                        </div>
-                        <span className="shrink-0 text-[10px] text-emerald-700">
-                          {formatRelativeTime(latestQaUpdate.timestamp)}
+                  <div className="flex flex-wrap items-end gap-4">
+                    <div className="flex min-w-[220px] flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.05em] text-[#525252]">
+                          Checklist
+                        </span>
+                        <span className="text-[14px] font-semibold tabular-nums text-[#111111]">
+                          {activeChecklistStats.completed} /{" "}
+                          {activeChecklistStats.total} Complete
                         </span>
                       </div>
-                    );
-                  })()}
+                      <div className="h-1.5 w-full bg-[#E2E2DE]">
+                        <div
+                          className="h-full bg-[#C83223] transition-all duration-150"
+                          style={{ width: `${activeChecklistStats.percent}%` }}
+                        />
+                      </div>
+                    </div>
 
-                  {/* Studio Sub-Navigation */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                    <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isAnalyzing}
+                      onClick={() => void handleRunAudit(activeProject, false)}
+                      className="inline-flex items-center gap-2 rounded-[2px] bg-[#C83223] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:opacity-60"
+                    >
+                      {isAnalyzing ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Auditing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-4 w-4" />
+                          <span>
+                            {activeProject.briefAnalysis
+                              ? "Re-run Brief Audit"
+                              : "Run Brief Audit"}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </section>
+
+                {analyzeError && (
+                  <div className="flex items-center gap-2 border border-[#B91C1C] bg-[#FDECE9] px-4 py-3 text-xs text-[#69120A]">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-[#B91C1C]" />
+                    <span>{analyzeError}</span>
+                  </div>
+                )}
+
+                {(() => {
+                  const latestQaUpdate = [...activeProject.revisionLog]
+                    .reverse()
+                    .find((evt) => evt.actor === "agent_2");
+                  if (!latestQaUpdate) return null;
+                  return (
+                    <div className="flex items-start justify-between gap-3 border border-[#15803D] bg-white px-4 py-3 text-[13px] text-[#111111]">
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
+                        <div>
+                          <strong className="font-semibold text-[#15803D]">
+                            Latest Client Q&amp;A Update:
+                          </strong>{" "}
+                          {latestQaUpdate.summary}
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-mono text-[11px] text-[#525252]">
+                        {formatRelativeTime(latestQaUpdate.timestamp)}
+                      </span>
+                    </div>
+                  );
+                })()}
+
+                {/* Tabbed Freelancer Studio */}
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D1D1CD]">
+                    <div
+                      role="tablist"
+                      aria-label="Freelancer studio sections"
+                      className="flex flex-wrap items-center gap-6 sm:gap-8"
+                    >
                       {(
                         [
-                          {
-                            id: "studio",
-                            label: "Brief & Audit Studio",
-                            icon: Sparkles,
-                          },
+                          { id: "studio", label: "Brief & Audit Studio" },
                           {
                             id: "checklist",
-                            label:
-                              activeProject.checklist.length > 0
-                                ? `Checklist (${Math.round(
-                                    (activeProject.checklist.filter(
-                                      (i) => i.completed
-                                    ).length /
-                                      activeProject.checklist.length) *
-                                      100
-                                  )}%)`
-                                : "Checklist (0)",
-                            icon: CheckSquare,
+                            label: `Deliverables (${activeProject.checklist.length})`,
                           },
                           {
                             id: "prototype",
-                            label: (() => {
-                              const openRevs =
-                                activeProject.prototypeCanvas?.submittedRevisions.filter(
-                                  (r) => !r.appliedByFreelancer
-                                ).length ?? 0;
-                              if (openRevs > 0) {
-                                return `Canvas Revisions (${openRevs} New)`;
-                              }
-                              return activeProject.prototypeCanvas
-                                ? `Prototype Canvas (${activeProject.prototypeCanvas.currentPages.length}p)`
-                                : "Prototype & Canvas";
-                            })(),
-                            icon: Paintbrush,
+                            label:
+                              openRevisionsCount > 0
+                                ? `Client Visual Diffs (${openRevisionsCount})`
+                                : "Prototype & Visual Diffs",
                           },
                           {
                             id: "timeline",
                             label: `Timeline (${activeProject.revisionLog.length})`,
-                            icon: History,
                           },
                         ] as const
-                      ).map((tab) => {
-                        const Icon = tab.icon;
-                        const active = studioTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setStudioTab(tab.id)}
-                            className={cn(
-                              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
-                              active
-                                ? "bg-slate-900 text-white shadow-2xs"
-                                : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
-                            )}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            {tab.label}
-                          </button>
-                        );
-                      })}
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          role="tab"
+                          type="button"
+                          aria-selected={studioTab === tab.id}
+                          onClick={() => setStudioTab(tab.id)}
+                          className={cn(
+                            "-mb-px border-b-2 py-3.5 text-[14px] font-semibold transition-colors duration-100",
+                            studioTab === tab.id
+                              ? "border-[#C83223] text-[#111111]"
+                              : "border-transparent text-[#525252] hover:text-[#111111]"
+                          )}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
                     </div>
 
                     {studioTab === "studio" && activeProject.briefAnalysis && (
-                      <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
+                      <div className="flex items-center gap-1 pb-2">
                         {(
                           [
                             { id: "both", label: "Audit + Brief" },
@@ -609,10 +708,10 @@ export function FreelancerPortalView({
                             type="button"
                             onClick={() => setRightPaneView(mode.id)}
                             className={cn(
-                              "rounded-md px-2.5 py-1 font-medium transition-colors",
+                              "rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors duration-100",
                               rightPaneView === mode.id
-                                ? "bg-white text-slate-900 shadow-2xs"
-                                : "text-slate-500 hover:text-slate-800"
+                                ? "bg-[#111111] text-white"
+                                : "border border-[#D1D1CD] bg-white text-[#525252] hover:border-[#111111]"
                             )}
                           >
                             {mode.label}
@@ -621,180 +720,186 @@ export function FreelancerPortalView({
                       </div>
                     )}
                   </div>
-                </div>
 
-                {/* STUDIO TAB: Sticky Left SourcePane + Right Audit & Editable Brief */}
-                {studioTab === "studio" && (
-                  <div className="grid items-start gap-5 xl:grid-cols-12">
-                    <div className="xl:col-span-5">
-                      <SourcePane
-                        rawRequest={activeProject.rawRequest}
-                        referenceImages={activeProject.referenceImages}
-                        briefAnalysis={activeProject.briefAnalysis}
-                        focusedSpan={focusedSpan}
-                        onClearFocus={() => setFocusedSpan(null)}
-                        onInspectImage={(img) => setLightboxImage(img)}
+                  {/* TAB 1: Brief & Audit Studio */}
+                  {studioTab === "studio" && (
+                    <div className="grid items-start gap-6 pt-8 xl:grid-cols-12">
+                      <div className="xl:col-span-5">
+                        <SourcePane
+                          rawRequest={activeProject.rawRequest}
+                          referenceImages={activeProject.referenceImages}
+                          briefAnalysis={activeProject.briefAnalysis}
+                          focusedSpan={focusedSpan}
+                          onClearFocus={() => setFocusedSpan(null)}
+                          onInspectImage={(img) => setLightboxImage(img)}
+                        />
+                      </div>
+
+                      <div className="space-y-6 xl:col-span-7">
+                        {activeProject.briefAnalysis ? (
+                          <>
+                            {(rightPaneView === "both" ||
+                              rightPaneView === "audit") && (
+                              <AuditPanel
+                                analysis={activeProject.briefAnalysis}
+                                questions={activeProject.clarificationQuestions}
+                                focusedSpan={focusedSpan}
+                                onFocusSpan={(span) => setFocusedSpan(span)}
+                              />
+                            )}
+
+                            {(rightPaneView === "both" ||
+                              rightPaneView === "brief") && (
+                              <EditableBrief
+                                key={`${activeProject.id}-${activeProject.updatedAt}`}
+                                project={activeProject}
+                                onProjectUpdated={replaceProjectInState}
+                              />
+                            )}
+                          </>
+                        ) : (
+                          <div className="border-2 border-[#111111] bg-white p-8 text-center">
+                            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#C83223]">
+                              01 / Extract
+                            </span>
+                            <h3 className="mt-2 text-[20px] font-semibold text-[#111111]">
+                              Run Grounded Brief Audit
+                            </h3>
+                            <p className="mx-auto mt-2 max-w-md text-[14px] leading-[21px] text-[#525252]">
+                              Verify every quote verbatim, flag ambiguities and
+                              contradictions, and generate an editable brief
+                              with explicit To be confirmed markers.
+                            </p>
+                            <button
+                              type="button"
+                              disabled={isAnalyzing}
+                              onClick={() =>
+                                void handleRunAudit(activeProject, false)
+                              }
+                              className="mt-5 inline-flex items-center gap-2 rounded-[2px] bg-[#C83223] px-5 py-3 text-[14px] font-semibold text-white transition-colors duration-100 hover:bg-[#111111] disabled:opacity-60"
+                            >
+                              {isAnalyzing ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                  <span>Running Audit...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Sparkles className="h-4 w-4" />
+                                  <span>Run Brief Audit</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 2: Deliverables Progress Checklist */}
+                  {studioTab === "checklist" && (
+                    <div className="pt-8">
+                      <ProgressChecklist
+                        project={activeProject}
+                        onProjectUpdated={replaceProjectInState}
                       />
                     </div>
+                  )}
 
-                    <div className="space-y-5 xl:col-span-7">
-                      {activeProject.briefAnalysis ? (
-                        <>
-                          {(rightPaneView === "both" ||
-                            rightPaneView === "audit") && (
-                            <AuditPanel
-                              analysis={activeProject.briefAnalysis}
-                              questions={activeProject.clarificationQuestions}
-                              focusedSpan={focusedSpan}
-                              onFocusSpan={(span) => setFocusedSpan(span)}
-                            />
-                          )}
-
-                          {(rightPaneView === "both" ||
-                            rightPaneView === "brief") && (
-                            <EditableBrief
-                              key={`${activeProject.id}-${activeProject.updatedAt}`}
-                              project={activeProject}
-                              onProjectUpdated={replaceProjectInState}
-                            />
-                          )}
-                        </>
-                      ) : (
-                        <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-8 text-center shadow-xs">
-                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                            <Sparkles className="h-6 w-6" />
-                          </div>
-                          <h3 className="mt-4 text-lg font-bold text-slate-900">
-                            Ready to Audit with Agent 1
-                          </h3>
-                          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
-                            Run our Multimodal Brief &amp; Requirement
-                            Extraction Agent + Deterministic Grounding Verifier
-                            to highlight confirmed facts, catch vague wording
-                            and contradictions, and draft a hallucination-free
-                            brief.
-                          </p>
-                          <button
-                            type="button"
-                            disabled={isAnalyzing}
-                            onClick={() => void handleRunAudit(activeProject)}
-                            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60"
-                          >
-                            {isAnalyzing ? (
-                              <>
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                Running Grounded Audit...
-                              </>
-                            ) : (
-                              <>
-                                <Sparkles className="h-4 w-4" />
-                                Run Agent 1 Brief Audit
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      )}
+                  {/* TAB 3: Prototype Submission & Client Visual Diffs */}
+                  {studioTab === "prototype" && (
+                    <div className="pt-8">
+                      <PrototypeSubmitter
+                        key={activeProject.id}
+                        project={activeProject}
+                        onProjectUpdated={replaceProjectInState}
+                      />
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* CHECKLIST TAB: Interactive Tickable Deliverables & Progress Tracker */}
-                {studioTab === "checklist" && (
-                  <ProgressChecklist
-                    project={activeProject}
-                    onProjectUpdated={replaceProjectInState}
-                  />
-                )}
-
-                {/* PROTOTYPE TAB: Agent 3 Prototype-to-Canvas Submitter + Preview */}
-                {studioTab === "prototype" && (
-                  <PrototypeSubmitter
-                    key={activeProject.id}
-                    project={activeProject}
-                    onProjectUpdated={replaceProjectInState}
-                  />
-                )}
-
-                {/* TIMELINE TAB */}
-                {studioTab === "timeline" && (
-                  <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Project Activity &amp; Audit Log
-                    </h3>
-                    <div className="mt-3 space-y-2">
-                      {[...activeProject.revisionLog].reverse().map((evt) => (
-                        <div
-                          key={evt.id}
-                          className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/70 bg-slate-50/50 px-3.5 py-2.5 text-xs"
-                        >
-                          <div className="flex items-start gap-2.5">
-                            <span className="mt-0.5 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-700">
-                              {evt.actor}
-                            </span>
-                            <span className="text-slate-700">
-                              {evt.summary}
-                            </span>
-                          </div>
-                          <span className="shrink-0 text-[11px] text-slate-400">
-                            {formatRelativeTime(evt.timestamp)}
-                          </span>
+                  {/* TAB 4: Timeline */}
+                  {studioTab === "timeline" && (
+                    <div className="pt-8">
+                      <div className="border border-[#D1D1CD] bg-white p-6">
+                        <h3 className="border-b border-[#111111] pb-2.5 text-[18px] font-semibold text-[#111111]">
+                          Project Activity Log
+                        </h3>
+                        <div className="mt-4 space-y-2">
+                          {[...activeProject.revisionLog]
+                            .reverse()
+                            .map((evt) => (
+                              <div
+                                key={evt.id}
+                                className="flex items-start justify-between gap-3 border border-[#D1D1CD] bg-[#F4F4F2] px-4 py-3 text-[13px]"
+                              >
+                                <div className="flex items-start gap-2.5">
+                                  <span className="mt-0.5 bg-[#111111] px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-white">
+                                    {evt.actor}
+                                  </span>
+                                  <span className="text-[#111111]">
+                                    {evt.summary}
+                                  </span>
+                                </div>
+                                <span className="shrink-0 font-mono text-[11px] text-[#525252]">
+                                  {formatRelativeTime(evt.timestamp)}
+                                </span>
+                              </div>
+                            ))}
                         </div>
-                      ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              </>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
-                <Inbox className="mx-auto h-8 w-8 text-slate-300" />
-                <h3 className="mt-3 text-sm font-bold text-slate-800">
+              <div className="border border-[#D1D1CD] bg-white p-12 text-center">
+                <p className="text-[16px] font-semibold text-[#111111]">
                   No project selected
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Choose an incoming project from the inbox or submit one from
-                  the Client Portal.
+                </p>
+                <p className="mt-1 text-[14px] text-[#525252]">
+                  Return to Incoming Briefs to select a project.
                 </p>
               </div>
             )}
-          </section>
-        </div>
+          </>
+        )}
       </main>
 
       {/* Lightbox Modal for Reference Images */}
       {lightboxImage && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/80 p-4"
           onClick={() => setLightboxImage(null)}
         >
           <div
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden border-2 border-[#111111] bg-white"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <div className="flex items-center justify-between border-b border-[#D1D1CD] px-5 py-3">
               <div>
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-[14px] font-semibold text-[#111111]">
                   {lightboxImage.name}
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="font-mono text-[11px] text-[#525252]">
                   Reference Inspiration — Confirm with Client before treating as
-                  hard requirement
+                  requirement
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setLightboxImage(null)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                className="flex h-8 w-8 items-center justify-center border border-[#D1D1CD] text-[#111111] hover:border-[#111111]"
                 aria-label="Close image preview"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="max-h-[75vh] overflow-auto bg-slate-100 p-4">
+            <div className="max-h-[75vh] overflow-auto bg-[#F4F4F2] p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={lightboxImage.dataUrl}
                 alt={lightboxImage.name}
-                className="mx-auto max-h-[68vh] rounded-lg object-contain shadow-sm"
+                className="mx-auto max-h-[68vh] border border-[#D1D1CD] object-contain"
               />
             </div>
           </div>
