@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130" fill="none">
+  <!-- Upper Teal Triangle with symmetric cutouts -->
+  <path
+    d="M50 6L12 60H42V48H31L50 21L69 48H58V60H88L50 6Z"
+    fill="#008B80"
+  />
+  <!-- Lower Cobalt Blue Triangle with symmetric cutouts -->
+  <path
+    d="M12 68H42V80H31L50 107L69 80H58V68H88L50 122L12 68Z"
+    fill="#2E4299"
+  />
+  <!-- Center Vertical Cobalt Bar -->
+  <path
+    d="M50 6L55 14V114L50 122L45 114V14L50 6Z"
+    fill="#2E4299"
+  />
+</svg>

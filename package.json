@@ -1,5 +1,5 @@
 {
-  "name": "briefready",
+  "name": "specalign",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -15,6 +15,7 @@
     "@ai-sdk/google": "latest",
     "@ai-sdk/groq": "latest",
     "@ai-sdk/openai-compatible": "latest",
+    "@vercel/blob": "^3.0.1",
     "ai": "latest",
     "cheerio": "^1.2.0",
     "clsx": "latest",

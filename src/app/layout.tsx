@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BriefReady — Clear Project Briefs",
+  title: "SpecAlign — Clear Project Briefs",
   description:
     "Turn messy client requests and reference images into grounded briefs, prioritized client Q&A, trackable checklists, and an interactive Prototype-to-Canvas visual feedback loop.",
 };

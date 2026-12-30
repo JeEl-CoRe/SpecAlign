@@ -1,24 +1,19 @@
 import Link from "next/link";
 import { FREELANCERS } from "@/lib/freelancers";
-import { getProviderStatus } from "@/lib/ai/provider";
 import { LauncherDeck } from "@/components/launcher/LauncherDeck";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
-  const providerStatus = getProviderStatus();
-
   return (
     <div className="min-h-screen bg-[#D6D6D2] text-[#111111]">
       <div className="mx-auto flex min-h-screen max-w-7xl flex-col justify-between px-6 py-6 sm:px-8 lg:min-h-screen">
         {/* Top Swiss Corner Bar */}
         <header className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="h-3 w-3 bg-[#C83223]" aria-hidden="true" />
-            <span className="text-[15px] font-semibold leading-5 tracking-tight text-[#111111]">
-              BriefReady
-            </span>
-          </div>
+          <Link href="/" className="transition-opacity duration-100 hover:opacity-85">
+            <BrandLogo size="md" />
+          </Link>
 
           <nav aria-label="Primary" className="flex flex-col items-end gap-1">
             <Link
@@ -138,38 +133,12 @@ export default function HomePage() {
 
         {/* Bottom Swiss Corner Metadata */}
         <footer className="flex flex-wrap items-end justify-between gap-4 border-t border-[#D1D1CD] pt-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252]">
-              Grounded Briefs &amp; Live Canvas
-            </span>
-            <span className="text-[#737370]" aria-hidden="true">
-              /
-            </span>
-            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252]">
-              Engine:{" "}
-              {providerStatus.primaryProvider === "heuristic"
-                ? "Zero-Key Local ($0)"
-                : `${providerStatus.primaryProvider} ($0)`}
-            </span>
-          </div>
-          <div className="flex items-center gap-4">
-            <a
-              href="/client"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252] hover:text-[#111111]"
-            >
-              Client Tab ↗
-            </a>
-            <a
-              href="/freelancer"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252] hover:text-[#111111]"
-            >
-              Freelancer Tab ↗
-            </a>
-          </div>
+          <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252]">
+            Grounded Briefs &amp; Live Canvas
+          </span>
+          <span className="font-mono text-[12px] font-medium uppercase tracking-[0.05em] text-[#525252]">
+            SpecAlign
+          </span>
         </footer>
       </div>
     </div>

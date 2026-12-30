@@ -146,7 +146,7 @@ async function safeFetchHtml(targetUrl: string): Promise<{ finalUrl: string; htm
       redirect: "manual",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
-        "User-Agent": "BriefReady-PrototypeCanvas/1.0 (+https://briefready.app)",
+        "User-Agent": "SpecAlign-PrototypeCanvas/1.0 (+https://specalign.app)",
         Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
       },
     });

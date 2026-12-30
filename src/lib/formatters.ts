@@ -255,7 +255,7 @@ export function buildPrintableBriefHtml(project: Project): string {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>BriefReady — ${escapeHtml(title)}</title>
+  <title>SpecAlign — ${escapeHtml(title)}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; max-width: 820px; margin: 32px auto; padding: 0 24px; line-height: 1.55; }
     header { border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 24px; }

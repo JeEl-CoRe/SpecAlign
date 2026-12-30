@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { get as getBlob, put as putBlob } from "@vercel/blob";
 import {
   CreateProjectInputSchema,
   PatchProjectInputSchema,
@@ -18,11 +19,16 @@ interface StoreFileShape {
 
 const PRIMARY_DIR = path.join(process.cwd(), ".data");
 const PRIMARY_FILE = path.join(PRIMARY_DIR, "store.json");
-const FALLBACK_FILE = "/tmp/briefready-store.json";
+const FALLBACK_FILE = "/tmp/specalign-store.json";
+const BLOB_STORE_PATH = "specalign/store.json";
 
 let memoryProjects: Project[] | null = null;
 let activeStoreFile: string | null = null;
 let writeQueue: Promise<void> = Promise.resolve();
+
+function hasBlobStore(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+}
 
 function buildSeedProjects(): Project[] {
   const sample = SAMPLE_CLIENT_REQUESTS[2]; // Artisan Bakery & Catering
@@ -72,6 +78,19 @@ function inferProjectName(rawRequest: string, explicitName?: string): string {
   return title.length > 64 ? `${title.slice(0, 61).trim()}...` : title;
 }
 
+function parseProjectsPayload(raw: string): Project[] | null {
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoreFileShape>;
+    if (!Array.isArray(parsed.projects)) return null;
+    return parsed.projects
+      .map((item) => ProjectSchema.safeParse(item))
+      .filter((res): res is { success: true; data: Project } => res.success)
+      .map((res) => res.data);
+  } catch {
+    return null;
+  }
+}
+
 async function resolveStoreFile(): Promise<string | null> {
   if (activeStoreFile) return activeStoreFile;
 
@@ -84,8 +103,8 @@ async function resolveStoreFile(): Promise<string | null> {
     return activeStoreFile;
   } catch {
     try {
-      await fs.writeFile("/tmp/.briefready-write-test", "ok", "utf8");
-      await fs.unlink("/tmp/.briefready-write-test");
+      await fs.writeFile("/tmp/.specalign-write-test", "ok", "utf8");
+      await fs.unlink("/tmp/.specalign-write-test");
       activeStoreFile = FALLBACK_FILE;
       return activeStoreFile;
     } catch {
@@ -94,7 +113,45 @@ async function resolveStoreFile(): Promise<string | null> {
   }
 }
 
+async function readProjectsFromBlob(): Promise<Project[] | null> {
+  try {
+    const result = await getBlob(BLOB_STORE_PATH, {
+      access: "private",
+      useCache: false,
+    });
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return null;
+    }
+    const text = await new Response(result.stream).text();
+    return parseProjectsPayload(text);
+  } catch {
+    return null;
+  }
+}
+
+async function writeProjectsToBlob(projects: Project[]): Promise<void> {
+  const payload: StoreFileShape = { version: 1, projects };
+  await putBlob(BLOB_STORE_PATH, JSON.stringify(payload), {
+    access: "private",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: "application/json",
+  });
+}
+
 async function persistProjects(projects: Project[]): Promise<void> {
+  if (hasBlobStore()) {
+    writeQueue = writeQueue
+      .then(async () => {
+        await writeProjectsToBlob(projects);
+      })
+      .catch((err) => {
+        console.error("[store] Blob write error:", err);
+      });
+    await writeQueue;
+    return;
+  }
+
   const file = await resolveStoreFile();
   if (!file) return;
 
@@ -107,7 +164,6 @@ async function persistProjects(projects: Project[]): Promise<void> {
       await fs.rename(tmpFile, file);
     })
     .catch(async () => {
-      // Best-effort cleanup if rename fails
       try {
         await fs.unlink(tmpFile);
       } catch {
@@ -119,6 +175,20 @@ async function persistProjects(projects: Project[]): Promise<void> {
 }
 
 async function loadProjects(): Promise<Project[]> {
+  if (hasBlobStore()) {
+    const fromBlob = await readProjectsFromBlob();
+    if (fromBlob !== null) {
+      memoryProjects = fromBlob;
+      return fromBlob;
+    }
+    if (memoryProjects) {
+      return memoryProjects;
+    }
+    memoryProjects = buildSeedProjects();
+    await persistProjects(memoryProjects);
+    return memoryProjects;
+  }
+
   if (memoryProjects) {
     return memoryProjects;
   }
@@ -127,12 +197,8 @@ async function loadProjects(): Promise<Project[]> {
   if (file) {
     try {
       const raw = await fs.readFile(file, "utf8");
-      const parsed = JSON.parse(raw) as Partial<StoreFileShape>;
-      if (Array.isArray(parsed.projects)) {
-        const valid = parsed.projects
-          .map((item) => ProjectSchema.safeParse(item))
-          .filter((res): res is { success: true; data: Project } => res.success)
-          .map((res) => res.data);
+      const valid = parseProjectsPayload(raw);
+      if (valid) {
         memoryProjects = valid;
         return memoryProjects;
       }

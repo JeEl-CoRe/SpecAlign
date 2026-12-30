@@ -1,4 +1,4 @@
-# BriefReady
+# SpecAlign
 
 **Turn messy client project requests (and reference images) into grounded, hallucination-free briefs, automated client Q&A, trackable freelancer checklists, and an interactive Prototype-to-Canvas visual feedback loop — built at `$0` cost.**
 
@@ -6,7 +6,7 @@
 
 ## Core Principle (Non-Negotiable Anti-Hallucination Guard)
 
-Freelancers lose hours to vague requests like *"Build a modern website quickly"*. BriefReady enforces a strict grounding contract:
+Freelancers lose hours to vague requests like *"Build a modern website quickly"*. SpecAlign enforces a strict grounding contract:
 
 - **Separates** `Confirmed` requirements from `Unclear` wording, `Contradictions`, and `Missing` decisions.
 - **Quotes the original client wording verbatim** with verified character spans for every confirmed or unclear item.
@@ -34,7 +34,7 @@ Freelancers lose hours to vague requests like *"Build a modern website quickly"*
 
 ### 1. Install & Run Immediately (Zero API Keys Required!)
 
-BriefReady includes a full deterministic Zero-Key / `429` Heuristic Engine so every single feature works immediately with **$0 cost and zero keys**:
+SpecAlign includes a full deterministic Zero-Key / `429` Heuristic Engine so every single feature works immediately with **$0 cost and zero keys**:
 
 ```bash
 npm install
@@ -45,7 +45,7 @@ Open [http://localhost:3000](http://localhost:3000) — then open `/client` and 
 
 ### 2. Optional: Enable a `$0` Free-Tier AI Provider
 
-Copy `.env.example` to `.env.local` and set **any one** free provider (BriefReady auto-detects and fails over cleanly across configured providers → Zero-Key Heuristic):
+Copy `.env.example` to `.env.local` and set **any one** free provider (SpecAlign auto-detects and fails over cleanly across configured providers → Zero-Key Heuristic):
 
 ```bash
 cp .env.example .env.local

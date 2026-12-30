@@ -19,13 +19,13 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
   bakery: {
     id: "bakery",
     name: "Flour & Ember Bakery (4 Pages)",
-    sourceUrl: "https://demo.briefready.local/flour-and-ember",
+    sourceUrl: "https://demo.specalign.local/flour-and-ember",
     description: "Home, Daily Menu, Custom Cakes & Catering, and Austin Locations.",
     pages: [
       {
         slug: "home",
         title: "Home",
-        url: "https://demo.briefready.local/flour-and-ember/",
+        url: "https://demo.specalign.local/flour-and-ember/",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Flour & Ember Bakery — Home</title><meta name="theme-color" content="#b45309" /></head>
@@ -72,7 +72,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "menu",
         title: "Menu",
-        url: "https://demo.briefready.local/flour-and-ember/menu",
+        url: "https://demo.specalign.local/flour-and-ember/menu",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Daily Menu — Flour & Ember Bakery</title></head>
@@ -110,7 +110,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "catering",
         title: "Catering",
-        url: "https://demo.briefready.local/flour-and-ember/catering",
+        url: "https://demo.specalign.local/flour-and-ember/catering",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Custom Cakes & Catering — Flour & Ember</title></head>
@@ -149,7 +149,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "locations",
         title: "Locations",
-        url: "https://demo.briefready.local/flour-and-ember/locations",
+        url: "https://demo.specalign.local/flour-and-ember/locations",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Locations & Hours — Flour & Ember Bakery</title></head>
@@ -188,13 +188,13 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
   saas: {
     id: "saas",
     name: "PulseMetrics SaaS (4 Pages)",
-    sourceUrl: "https://demo.briefready.local/pulsemetrics",
+    sourceUrl: "https://demo.specalign.local/pulsemetrics",
     description: "Home, Product Features, Pricing Plans, and Request a Demo.",
     pages: [
       {
         slug: "home",
         title: "Home",
-        url: "https://demo.briefready.local/pulsemetrics/",
+        url: "https://demo.specalign.local/pulsemetrics/",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>PulseMetrics — Real-Time Product Analytics</title><meta name="theme-color" content="#4f46e5" /></head>
@@ -241,7 +241,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "features",
         title: "Features",
-        url: "https://demo.briefready.local/pulsemetrics/features",
+        url: "https://demo.specalign.local/pulsemetrics/features",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Features — PulseMetrics</title></head>
@@ -276,7 +276,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "pricing",
         title: "Pricing",
-        url: "https://demo.briefready.local/pulsemetrics/pricing",
+        url: "https://demo.specalign.local/pulsemetrics/pricing",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Pricing — PulseMetrics</title></head>
@@ -311,7 +311,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "demo",
         title: "Request Demo",
-        url: "https://demo.briefready.local/pulsemetrics/demo",
+        url: "https://demo.specalign.local/pulsemetrics/demo",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Request a Demo — PulseMetrics</title></head>
@@ -346,13 +346,13 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
   agency: {
     id: "agency",
     name: "Vance Creative Agency (4 Pages)",
-    sourceUrl: "https://demo.briefready.local/vance-creative",
+    sourceUrl: "https://demo.specalign.local/vance-creative",
     description: "Home, Services, Case Studies, and Contact.",
     pages: [
       {
         slug: "home",
         title: "Home",
-        url: "https://demo.briefready.local/vance-creative/",
+        url: "https://demo.specalign.local/vance-creative/",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Vance Creative — Brand & Digital Consulting</title><meta name="theme-color" content="#0f766e" /></head>
@@ -389,7 +389,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "services",
         title: "Services",
-        url: "https://demo.briefready.local/vance-creative/services",
+        url: "https://demo.specalign.local/vance-creative/services",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Services — Vance Creative</title></head>
@@ -416,7 +416,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "work",
         title: "Case Studies",
-        url: "https://demo.briefready.local/vance-creative/work",
+        url: "https://demo.specalign.local/vance-creative/work",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Case Studies — Vance Creative</title></head>
@@ -443,7 +443,7 @@ export const DEMO_PROTOTYPE_PACKS: Record<DemoPresetId, DemoPrototypePack> = {
       {
         slug: "contact",
         title: "Contact",
-        url: "https://demo.briefready.local/vance-creative/contact",
+        url: "https://demo.specalign.local/vance-creative/contact",
         html: `<!DOCTYPE html>
 <html lang="en">
 <head><title>Contact — Vance Creative</title></head>

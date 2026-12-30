@@ -15,9 +15,9 @@ export interface SyncMessage {
   sourceTabId: string;
 }
 
-const CHANNEL_NAME = "briefready-live-sync";
-const STORAGE_PING_KEY = "briefready:last-sync-event";
-const LOCAL_CACHE_KEY = "briefready:projects-cache";
+const CHANNEL_NAME = "specalign-live-sync";
+const STORAGE_PING_KEY = "specalign:last-sync-event";
+const LOCAL_CACHE_KEY = "specalign:projects-cache";
 
 let tabIdCache: string | null = null;
 function getTabId(): string {
